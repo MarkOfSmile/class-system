@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: class-buddy-server
+  profiles:
+    active: dev
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: "jdbc:mysql://localhost:3306/class_buddy?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
+    username: classbuddy
+    password: "Cb@2026dev"
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    validate-on-migrate: true
+  jackson:
+    time-zone: Asia/Shanghai
+
+server:
+  port: 8080
+
+# 生产环境务必用环境变量 JWT_SECRET 覆盖，且长度 >= 32 字节（HS256 要求）
+jwt:
+  secret: ${JWT_SECRET:class-buddy-dev-only-secret-key-change-me-in-production-2026}
+  expiration-ms: 604800000
+
+# 微信登录：默认留空 => /api/auth/wx-login 返回明确的 503，不会伪造登录成功
+wx:
+  appid: ${WX_APPID:}
+  secret: ${WX_SECRET:}
+  code2session-url: https://api.weixin.qq.com/sns/jscode2session
+  connect-timeout-ms: 3000
+  read-timeout-ms: 5000
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,https://class-buddy-38261.app.workbuddy.host}
+
+class-buddy:
+  dev-login-enabled: false

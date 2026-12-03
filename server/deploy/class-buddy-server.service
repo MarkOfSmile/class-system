@@ -1,0 +1,23 @@
+[Unit]
+Description=Class Buddy Server
+After=network.target
+
+[Service]
+Type=simple
+User=classbuddy
+Group=classbuddy
+WorkingDirectory=/opt/class-buddy
+EnvironmentFile=-/etc/class-buddy.env
+ExecStart=/usr/bin/java -jar -Duser.timezone=Asia/Shanghai /opt/class-buddy/class-buddy-server.jar --spring.profiles.active=cloud
+Restart=always
+RestartSec=5
+SuccessExitStatus=143
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/class-buddy
+
+[Install]
+WantedBy=multi-user.target

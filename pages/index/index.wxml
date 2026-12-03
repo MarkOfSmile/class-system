@@ -1,0 +1,30 @@
+<view class="page">
+  <view class="hero">
+    <view class="hero-date">{{dateText}}</view>
+    <view class="hero-title">{{userName}}，你好</view>
+    <view class="hero-sub">{{className}} · {{role}}</view>
+    <view class="hero-stats">
+      <view class="stat" wx:for="{{stats}}" wx:key="label">
+        <view class="stat-value">{{item.value}}</view>
+        <view class="stat-label">{{item.label}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="section-title">快捷入口</view>
+  <view class="quick-grid">
+    <view class="quick-item" data-url="/pages/homework/homework" bindtap="switchTab">作业管理</view>
+    <view class="quick-item" data-url="/pages/checkin/checkin" bindtap="switchTab">打卡管理</view>
+    <view class="quick-item" data-url="/pages/stats/stats" bindtap="switchTab">每周统计</view>
+    <view class="quick-item" data-url="/pages/mine/mine" bindtap="switchTab">我的资料</view>
+  </view>
+
+  <view class="section-title">进行中的作业</view>
+  <view class="card" wx:for="{{homework}}" wx:key="id">
+    <view class="card-head">
+      <text class="tag">{{item.subject}}</text>
+      <text class="muted">{{item.due}}</text>
+    </view>
+    <view class="card-title">{{item.title}}</view>
+  </view>
+</view>

@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>班级小管家 · 设计审查稿 v0.1</title>
+<style>
+:root{
+  --brand:#4F7CFF; --brand-dark:#3A63E0; --brand-soft:#EDF2FF; --brand-soft2:#DCE7FF;
+  --orange:#FF9F43; --orange-soft:#FFF3E6;
+  --green:#10B981; --green-soft:#E8F8F2;
+  --red:#EF4444; --purple:#8B5CF6;
+  --ink:#1F2937; --ink2:#5B6472; --ink3:#98A2B3;
+  --bg:#F4F6FA; --line:#E9EDF4; --card:#FFFFFF;
+  --shadow:0 4px 18px rgba(31,41,55,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+.app{display:flex;min-height:100vh}
+
+/* ---------- 侧边栏 ---------- */
+.sidebar{width:236px;flex:0 0 236px;background:#fff;border-right:1px solid var(--line);padding:28px 18px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.logo{display:flex;align-items:center;gap:10px;padding:0 8px 26px}
+.logo-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#5C8BFF,#3A63E0);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 6px 14px rgba(79,124,255,.28)}
+.logo-txt strong{display:block;font-size:15px;letter-spacing:.3px}
+.logo-txt span{display:block;font-size:11px;color:var(--ink3);margin-top:2px}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav a{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:10px;color:var(--ink2);text-decoration:none;font-size:13.5px;font-weight:500;transition:.18s}
+.nav a:hover{background:var(--bg);color:var(--brand)}
+.nav a.active{background:var(--brand-soft);color:var(--brand);font-weight:600}
+.nav a .num{margin-left:auto;font-size:11px;color:var(--ink3);background:var(--bg);padding:2px 7px;border-radius:20px}
+.nav a.active .num{background:#fff;color:var(--brand)}
+.side-foot{margin-top:auto;padding:14px 10px 0;border-top:1px solid var(--line);font-size:11.5px;color:var(--ink3);line-height:1.8}
+.side-foot b{color:var(--ink2);font-weight:600}
+
+/* ---------- 内容区 ---------- */
+.content{flex:1;min-width:0;padding:0 40px 80px;max-width:1400px;margin:0 auto;width:100%}
+section{padding-top:46px;scroll-margin-top:20px}
+.sec-head{margin-bottom:24px}
+.sec-head .eyebrow{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--brand);text-transform:uppercase}
+.sec-head h1{font-size:27px;line-height:1.35;margin:8px 0 8px;letter-spacing:-.5px}
+.sec-head h1 span{color:var(--brand)}
+.sec-head p{color:var(--ink2);font-size:13.5px;line-height:1.8;max-width:760px}
+
+/* 概览卡 */
+.hero-strip{background:linear-gradient(120deg,#4F7CFF 0%,#6C9BFF 55%,#8AAFFF 100%);border-radius:18px;padding:26px 30px;color:#fff;display:flex;gap:18px;align-items:center;box-shadow:0 12px 30px rgba(79,124,255,.2)}
+.hero-strip .hs-icon{width:52px;height:52px;border-radius:15px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.hero-strip h2{font-size:18px;font-weight:600;margin-bottom:6px}
+.hero-strip p{font-size:13px;opacity:.9;line-height:1.7}
+.tag-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.tag-row span{font-size:11.5px;background:rgba(255,255,255,.2);padding:4px 11px;border-radius:20px}
+
+/* 功能地图 */
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:20px 22px;box-shadow:var(--shadow)}
+.card h3{font-size:15px;margin-bottom:6px;display:flex;align-items:center;gap:9px}
+.card p{font-size:12.8px;color:var(--ink2);line-height:1.8}
+.role-badge{font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:20px;background:var(--brand-soft);color:var(--brand)}
+.role-badge.parent,.role-badge.student{background:var(--orange-soft);color:#D97816}
+.role-badge.admin{background:#F3EBFF;color:#7C3AED}
+.role-badge.assistant{background:var(--green-soft);color:#0B8F67}
+.role-badge.teacher{background:var(--brand-soft);color:var(--brand)}
+
+/* 数据库设计 */
+.er-box{background:#fff;border:1px solid var(--line);border-radius:15px;padding:22px;box-shadow:var(--shadow);overflow-x:auto}
+.db-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.db-tabs button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 13px;font-size:11.5px;color:var(--ink2);font-family:inherit;cursor:pointer}
+.db-tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.db-table{width:100%;border-collapse:collapse;font-size:12px}
+.db-table th{text-align:left;padding:10px 13px;background:#F8FAFD;color:var(--ink3);font-size:10.5px;font-weight:600;border-bottom:1px solid var(--line);letter-spacing:.3px}
+.db-table td{padding:9px 13px;border-bottom:1px solid var(--line);color:var(--ink2);line-height:1.6}
+.db-table tr:last-child td{border-bottom:none}
+.db-table code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;color:#3559B5;background:var(--brand-soft);padding:2px 6px;border-radius:4px}
+.db-table .pk{color:#D97816;font-weight:600}
+.db-table .fk{color:#0B8F67;font-weight:600}
+.db-note{font-size:11.5px;color:var(--ink2);line-height:1.8;background:var(--brand-soft);border-radius:10px;padding:13px 15px;margin-top:14px}
+.db-note b{color:#3559B5}
+.matrix td:first-child{font-weight:600;color:var(--ink)}
+.matrix .yes{color:#0B8F67;font-weight:700;text-align:center}
+.matrix .no{color:#C9D0DA;text-align:center}
+.matrix .part{color:#D97816;text-align:center;font-size:11px}
+.mini-list{margin-top:13px;display:flex;flex-direction:column;gap:8px}
+.mini-list div{display:flex;gap:9px;align-items:flex-start;font-size:12.3px;color:var(--ink2);line-height:1.5}
+.mini-list i{width:5px;height:5px;border-radius:50%;background:var(--brand);margin-top:6px;flex:0 0 auto}
+.mini-list div:nth-child(even) i{background:var(--orange)}
+
+/* 流程 */
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin-top:6px}
+.flow-step{flex:1;min-width:150px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:16px;position:relative;margin-right:22px;margin-bottom:12px}
+.flow-step:last-child{margin-right:0}
+.flow-step:not(:last-child):after{content:"";position:absolute;right:-18px;top:50%;width:14px;height:2px;background:var(--brand-soft2)}
+.flow-step:not(:last-child):before{content:"";position:absolute;right:-20px;top:calc(50% - 4px);border-left:6px solid var(--brand-soft2);border-top:4px solid transparent;border-bottom:4px solid transparent}
+.flow-step .fs-n{font-size:10.5px;color:var(--brand);font-weight:700;letter-spacing:1px}
+.flow-step h4{font-size:13.5px;margin:6px 0}
+.flow-step p{font-size:11.5px;color:var(--ink2);line-height:1.6}
+.flow-step .who{font-size:10px;color:var(--ink3);margin-top:8px;display:inline-block;padding:2px 7px;background:var(--bg);border-radius:5px}
+
+/* 表格 */
+.tbl{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--line);font-size:12.7px}
+.tbl th{background:#FAFBFD;text-align:left;padding:13px 16px;font-size:11.5px;color:var(--ink3);font-weight:600;letter-spacing:.3px;border-bottom:1px solid var(--line)}
+.tbl td{padding:13px 16px;border-bottom:1px solid var(--line);color:var(--ink2);line-height:1.6}
+.tbl tr:last-child td{border-bottom:none}
+.tbl td strong{color:var(--ink);font-weight:600}
+.pill{display:inline-block;font-size:10.5px;padding:3px 9px;border-radius:20px;font-weight:600}
+.pill.p1{background:var(--brand-soft);color:var(--brand)}
+.pill.p2{background:var(--orange-soft);color:#D97816}
+.pill.p3{background:var(--green-soft);color:#0B8F67}
+
+/* 设计系统 */
+.color-row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.swatch{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.swatch .c{height:58px}
+.swatch .l{padding:9px 10px;font-size:10.5px;color:var(--ink2);line-height:1.5}
+.swatch .l b{display:block;color:var(--ink);font-size:11.5px}
+.type-row{display:flex;flex-direction:column;gap:12px}
+.type-item{display:flex;align-items:baseline;gap:20px;border-bottom:1px dashed var(--line);padding-bottom:11px}
+.type-item .t-w{width:170px;flex:0 0 auto;font-size:11.5px;color:var(--ink3)}
+.comp-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.btn-d{background:var(--brand);color:#fff;border:none;padding:10px 18px;border-radius:9px;font-size:12.5px;font-weight:600}
+.btn-d.ghost{background:var(--brand-soft);color:var(--brand)}
+.btn-d.warn{background:var(--orange);color:#fff}
+.tag-d{font-size:11px;padding:5px 11px;border-radius:6px;background:var(--brand-soft);color:var(--brand)}
+.tag-d.o{background:var(--orange-soft);color:#D97816}
+.tag-d.g{background:var(--green-soft);color:#0B8F67}
+.prog-d{width:170px;height:7px;background:var(--brand-soft);border-radius:10px;overflow:hidden}
+.prog-d i{display:block;height:100%;width:68%;background:var(--brand);border-radius:10px}
+.input-d{border:1px solid var(--line);border-radius:9px;padding:10px 14px;font-size:12.5px;color:var(--ink3);min-width:220px;background:#fff}
+
+/* ---------- 原型区 ---------- */
+.proto-layout{display:flex;gap:28px;align-items:flex-start}
+.proto-toolbar{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:11px 15px;margin-bottom:18px;flex-wrap:wrap}
+.role-switch{display:flex;background:var(--bg);padding:4px;border-radius:10px;gap:3px}
+.role-switch button{border:0;background:transparent;padding:8px 16px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--ink2);cursor:pointer;transition:.18s;font-family:inherit}
+.role-switch button.on{background:#fff;color:var(--brand);box-shadow:0 2px 8px rgba(31,41,55,.08)}
+.hint{font-size:11.5px;color:var(--ink3);display:flex;align-items:center;gap:7px}
+.hint .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+
+.phone-wrap{flex:0 0 auto}
+.phone{width:390px;height:772px;background:#F5F7FB;border-radius:42px;border:9px solid #1E2430;box-shadow:0 26px 60px rgba(23,29,41,.22);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.statusbar{height:36px;flex:0 0 36px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:11.5px;font-weight:600;color:var(--ink);position:relative;z-index:5}
+.statusbar .sb-r{display:flex;align-items:center;gap:5px}
+.statusbar svg{display:block}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:112px;height:23px;background:#1E2430;border-radius:0 0 15px 15px;z-index:8}
+.navbar{height:46px;flex:0 0 46px;background:#fff;display:flex;align-items:center;justify-content:center;position:relative;border-bottom:1px solid #F0F2F6;z-index:4}
+.navbar .nb-title{font-size:14.5px;font-weight:600}
+.navbar .nb-back{position:absolute;left:16px;top:0;height:46px;display:flex;align-items:center;cursor:pointer;border:0;background:none;color:var(--ink);padding:0 6px}
+.screen{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.tabbar{height:62px;flex:0 0 62px;background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;position:relative;z-index:5;padding-bottom:4px}
+.tabbar .tb{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--ink3);cursor:pointer;border:0;background:none;font-family:inherit;width:20%}
+.tabbar .tb.on{color:var(--brand);font-weight:600}
+.tabbar .tb.mid{position:relative}
+.tabbar .tb .mid-btn{width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,#5C8BFF,#3A63E0);color:#fff;display:flex;align-items:center;justify-content:center;margin-top:-22px;box-shadow:0 7px 16px rgba(79,124,255,.35)}
+
+/* 手机内页面通用 */
+.pg{padding:16px;min-height:100%}
+.hero-m{background:linear-gradient(125deg,#4F7CFF,#7BA6FF);border-radius:18px;padding:18px;color:#fff;position:relative;overflow:hidden}
+.hero-m:after{content:"";position:absolute;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.09);right:-55px;top:-70px}
+.hm-top{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;opacity:.95;position:relative;z-index:1}
+.hm-name{font-size:18px;font-weight:600;margin:10px 0 3px;position:relative;z-index:1}
+.hm-sub{font-size:11.5px;opacity:.85;position:relative;z-index:1}
+.hm-stats{display:flex;margin-top:17px;background:rgba(255,255,255,.17);border-radius:12px;padding:12px 0;position:relative;z-index:1}
+.hm-stats div{flex:1;text-align:center;border-right:1px solid rgba(255,255,255,.22)}
+.hm-stats div:last-child{border:0}
+.hm-stats b{font-size:19px;display:block;line-height:1.2}
+.hm-stats span{font-size:10px;opacity:.85}
+.sec-t{font-size:13.5px;font-weight:600;margin:19px 0 11px;display:flex;align-items:center;justify-content:space-between}
+.sec-t .more{font-size:11px;color:var(--ink3);font-weight:400;display:flex;align-items:center;gap:2px;cursor:pointer}
+.quick{display:flex;gap:9px;margin-top:16px}
+.quick div{flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:10px 4px;text-align:center;font-size:10.5px;position:relative;z-index:1;cursor:pointer}
+.quick svg{margin:0 auto 5px;display:block}
+.m-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px;margin-bottom:10px;cursor:pointer;box-shadow:0 2px 10px rgba(31,41,55,.035)}
+.m-card:active{transform:scale(.995)}
+.mc-h{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.sub-tag{font-size:9.5px;font-weight:600;padding:3px 8px;border-radius:5px;background:var(--brand-soft);color:var(--brand)}
+.sub-tag.z{background:#EAF6FF;color:#2C8BD9}
+.sub-tag.y{background:var(--orange-soft);color:#D97816}
+.sub-tag.s{background:var(--green-soft);color:#0B8F67}
+.mc-h .due{margin-left:auto;font-size:10.5px;color:var(--ink3)}
+.mc-title{font-size:13.5px;font-weight:600;line-height:1.5;margin-bottom:10px}
+.mc-meta{font-size:10.5px;color:var(--ink3);display:flex;justify-content:space-between;align-items:center}
+.pbar{height:5px;background:var(--brand-soft);border-radius:8px;overflow:hidden;margin:9px 0 7px}
+.pbar i{display:block;height:100%;background:var(--brand);border-radius:8px}
+.pbar.o i{background:var(--orange)}
+.state{font-size:10px;padding:3px 8px;border-radius:20px;font-weight:600}
+.state.wait{background:var(--orange-soft);color:#D97816}
+.state.done{background:var(--green-soft);color:#0B8F67}
+.state.gray{background:#F1F3F7;color:var(--ink3)}
+.seg{display:flex;background:#EAEDF3;border-radius:9px;padding:3px;margin-bottom:13px}
+.seg button{flex:1;border:0;background:none;padding:8px;border-radius:7px;font-size:11.5px;color:var(--ink2);font-family:inherit;cursor:pointer}
+.seg button.on{background:#fff;color:var(--brand);font-weight:600;box-shadow:0 1px 5px rgba(31,41,55,.08)}
+.big-num{text-align:center;padding:14px 0 18px}
+.big-num b{font-size:38px;color:var(--brand);line-height:1}
+.big-num span{font-size:11px;color:var(--ink3);display:block;margin-top:6px}
+.stu-row{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:11px 13px;margin-bottom:8px}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.avatar.g{background:var(--green-soft);color:#0B8F67}
+.avatar.o{background:var(--orange-soft);color:#D97816}
+.stu-row .nm{font-size:12.5px;font-weight:600}
+.stu-row .sb{font-size:10px;color:var(--ink3);margin-top:2px}
+.stu-row .rt{margin-left:auto;display:flex;align-items:center;gap:8px}
+.mini-btn{border:1px solid var(--brand);color:var(--brand);background:#fff;font-size:10.5px;padding:5px 10px;border-radius:7px;font-family:inherit;cursor:pointer}
+.mini-btn.fill{background:var(--brand);color:#fff}
+.form-group{background:#fff;border-radius:13px;padding:14px;margin-bottom:11px;border:1px solid var(--line)}
+.form-group label{display:block;font-size:11.5px;color:var(--ink2);font-weight:600;margin-bottom:8px}
+.form-group input,.form-group textarea,.form-group select{width:100%;border:0;outline:0;font-size:12.5px;color:var(--ink);font-family:inherit;background:transparent;resize:none}
+.form-group textarea{height:62px;line-height:1.6}
+.form-group input::placeholder,.form-group textarea::placeholder{color:#B9C0CB}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{font-size:11px;padding:7px 13px;border:1px solid var(--line);border-radius:8px;color:var(--ink2);cursor:pointer;background:#fff}
+.chip.on{background:var(--brand-soft);border-color:var(--brand-soft2);color:var(--brand);font-weight:600}
+.upload{width:76px;height:76px;border:1.5px dashed #CCD5E2;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:var(--ink3);font-size:10px;cursor:pointer;background:#FAFBFD}
+.upload.filled{border-style:solid;border-color:var(--brand-soft2);background:var(--brand-soft);color:var(--brand)}
+.primary-btn{width:100%;background:var(--brand);color:#fff;border:0;border-radius:11px;padding:13px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;box-shadow:0 7px 16px rgba(79,124,255,.25)}
+.ghost-btn{width:100%;background:#fff;color:var(--brand);border:1px solid var(--brand-soft2);border-radius:11px;padding:12px;font-size:12.5px;font-family:inherit;cursor:pointer;margin-top:9px}
+.detail-head{background:#fff;border:1px solid var(--line);border-radius:13px;padding:16px;margin-bottom:11px}
+.detail-head .dh-title{font-size:15px;font-weight:600;line-height:1.5;margin:9px 0}
+.detail-head .dh-info{font-size:11px;color:var(--ink3);line-height:1.9}
+.req-box{background:var(--brand-soft);border-radius:10px;padding:12px;margin-top:11px;font-size:11.5px;color:#3559B5;line-height:1.7}
+.notice{background:var(--orange-soft);color:#B86A13;font-size:11px;border-radius:9px;padding:10px 12px;line-height:1.6;margin-bottom:12px}
+.review-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:9px}
+.review-card .rc-top{display:flex;align-items:center;gap:9px}
+.review-card .rc-body{font-size:11.5px;color:var(--ink2);line-height:1.7;margin:10px 0 0 43px}
+.grade-row{display:flex;gap:7px;margin-left:43px;margin-top:10px}
+.grade-row button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 11px;font-size:10.5px;color:var(--ink2);font-family:inherit;cursor:pointer}
+.grade-row button.on{background:var(--green-soft);border-color:var(--green);color:#0B8F67;font-weight:600}
+.grade-row button.on.bad{background:var(--orange-soft);border-color:var(--orange);color:#D97816}
+.empty{text-align:center;color:var(--ink3);font-size:11.5px;padding:40px 10px;line-height:2}
+.toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(31,41,55,.88);color:#fff;font-size:12px;padding:11px 19px;border-radius:10px;z-index:20;white-space:nowrap;animation:tin .25s ease}
+@keyframes tin{from{opacity:0;transform:translate(-50%,-40%)}to{opacity:1;transform:translate(-50%,-50%)}}
+
+/* 原型说明面板 */
+.proto-note{flex:1;min-width:260px;background:#fff;border:1px solid var(--line);border-radius:15px;padding:22px;box-shadow:var(--shadow);position:sticky;top:24px}
+.proto-note .pn-tag{font-size:10.5px;font-weight:700;color:var(--brand);letter-spacing:1.5px}
+.proto-note h3{font-size:17px;margin:9px 0 4px}
+.proto-note .pn-sub{font-size:11.5px;color:var(--ink3);margin-bottom:18px}
+.pn-block{border-top:1px solid var(--line);padding-top:15px;margin-top:15px}
+.pn-block h4{font-size:12px;color:var(--ink);margin-bottom:10px;display:flex;align-items:center;gap:7px}
+.pn-block h4:before{content:"";width:3px;height:12px;background:var(--brand);border-radius:2px}
+.pn-block ul{list-style:none;display:flex;flex-direction:column;gap:9px}
+.pn-block li{font-size:11.8px;color:var(--ink2);line-height:1.7;padding-left:15px;position:relative}
+.pn-block li:before{content:"";position:absolute;left:2px;top:7px;width:5px;height:5px;border-radius:50%;background:var(--brand-soft2)}
+.pn-block li b{color:var(--ink);font-weight:600}
+.figcaption{font-size:11px;color:var(--ink3);text-align:center;margin-top:12px}
+
+@media(max-width:1100px){
+  .sidebar{display:none}.content{padding:0 20px 60px}
+  .proto-layout{flex-direction:column}.phone-wrap{margin:0 auto}
+  .proto-note{position:static;width:390px;max-width:100%}
+  .grid-2,.grid-3{grid-template-columns:1fr}.color-row{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg></div>
+      <div class="logo-txt"><strong>班级小管家</strong><span>设计审查稿 v0.1</span></div>
+    </div>
+    <nav class="nav">
+      <a href="#sec-feature" class="active">功能说明<span class="num">01</span></a>
+      <a href="#sec-db">数据库设计<span class="num">02</span></a>
+      <a href="#sec-design">设计规范<span class="num">03</span></a>
+      <a href="#sec-proto">交互原型<span class="num">04</span></a>
+    </nav>
+    <div class="side-foot">
+      <b>审查要点</b><br>
+      1. 四类角色权限边界是否清晰<br>
+      2. 数据库表结构是否覆盖需求<br>
+      3. 各角色操作路径是否顺畅<br>
+      4. 状态与反馈是否清晰<br><br>
+      确认后再进入开发阶段
+    </div>
+  </aside>
+
+  <main class="content">
+    <!-- ============ 功能说明 ============ -->
+    <section id="sec-feature">
+      <div class="sec-head">
+        <div class="eyebrow">01 / Feature Spec</div>
+        <h1>功能说明<span> · 首期范围</span></h1>
+        <p>基于已确认方向：微信小程序形态、老师端 + 家长端双角色协同、首期聚焦「作业发布与打卡」。以下为首期功能边界与核心流程，供审查确认。</p>
+      </div>
+
+      <div class="hero-strip">
+        <div class="hs-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg></div>
+        <div>
+          <h2>产品定位</h2>
+          <p>让老师布置作业更省力、让家长提交作业更清楚。用一条「发布 → 提交 → 批改 → 反馈」的闭环，替代微信群里的刷屏和遗漏。</p>
+          <div class="tag-row"><span>微信小程序</span><span>老师 + 家长双端</span><span>作业发布与打卡</span><span>v0.1 首期</span></div>
+        </div>
+      </div>
+
+      <div style="height:24px"></div>
+      <div class="sec-t" style="font-size:15px">四类角色定义</div>
+      <p style="font-size:12px;color:var(--ink3);line-height:1.8;margin-bottom:14px">家长不作为独立角色，家长通过学生账号关联登录，以学生身份代提交作业与查看反馈。</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3><span class="role-badge admin">管理员</span> 系统初始化与用户治理</h3>
+          <p>面向学校/机构教务人员，负责班级建档与人员分配。</p>
+          <div class="mini-list">
+            <div><i></i><span>班级管理：创建班级、设置年级与学期</span></div>
+            <div><i></i><span>人员分配：将老师、助教指派到班级</span></div>
+            <div><i></i><span>用户管理：新增账号、禁用、角色变更</span></div>
+            <div><i></i><span>数据总览：全校班级数与活跃情况</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3><span class="role-badge teacher">老师</span> 班级作业的发起者与主要批改人</h3>
+          <p>面向班主任及任课老师，一个账号可管理多个班级。</p>
+          <div class="mini-list">
+            <div><i></i><span>发布作业：科目、内容、截止时间、提交形式</span></div>
+            <div><i></i><span>批改反馈：等级评价 + 文字评语，回传学生</span></div>
+            <div><i></i><span>查看进度：按学生维度掌握谁已交、谁未交</span></div>
+            <div><i></i><span>数据概览：完成率、待批改数量的首页聚合</span></div>
+            <div><i></i><span>打卡管理：创建听写、读课文等打卡任务，查看每日记录</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3><span class="role-badge assistant">助教</span> 批改与统计的协助者</h3>
+          <p>面向辅助教学人员，权限由老师授权，不触碰班级成员管理。</p>
+          <div class="mini-list">
+            <div><i></i><span>协助批改：在授权范围内评价作业并写评语</span></div>
+            <div><i></i><span>查看进度：了解班级提交情况与统计</span></div>
+            <div><i></i><span>协助核对每日打卡记录与连续天数</span></div>
+            <div><i></i><span>禁止操作：不可管理班级成员与用户账号</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3><span class="role-badge student">学生</span> 作业与打卡的提交者</h3>
+          <p>学生本人或家长以学生账号登录，看到的界面一致。</p>
+          <div class="mini-list">
+            <div><i></i><span>查看任务：今日待提交作业与截止时间</span></div>
+            <div><i></i><span>提交作业：上传图片 + 文字说明，支持补交</span></div>
+            <div><i></i><span>每日打卡：听写、读课文等，留图片或语音记录</span></div>
+            <div><i></i><span>查看反馈：等级与评语、提交与打卡历史</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="height:24px"></div>
+      <div class="sec-t" style="font-size:15px">角色权限矩阵</div>
+      <table class="tbl matrix">
+        <thead><tr><th style="width:30%">功能</th><th style="width:17.5%">管理员</th><th style="width:17.5%">老师</th><th style="width:17.5%">助教</th><th style="width:17.5%">学生</th></tr></thead>
+        <tbody>
+          <tr><td>创建班级 / 设置学期</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+          <tr><td>分配老师与助教到班级</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+          <tr><td>用户新增 / 禁用 / 角色变更</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+          <tr><td>发布作业</td><td class="no">—</td><td class="yes">✓</td><td class="part">需确认</td><td class="no">—</td></tr>
+          <tr><td>批改作业与写评语</td><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td></tr>
+          <tr><td>查看班级提交进度与统计</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="part">仅本人</td></tr>
+          <tr><td>提交作业 / 查看自己的反馈</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+          <tr><td>创建打卡任务 / 查看班级打卡记录</td><td class="no">—</td><td class="yes">✓</td><td class="part">仅核对</td><td class="no">—</td></tr>
+          <tr><td>每日打卡 / 查看自己的打卡记录</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+          <tr><td>纠正发音 / 查看每周打卡统计</td><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td></tr>
+          <tr><td>重录发音 / 回听纠正链</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+          <tr><td>管理班级学生名单</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td></tr>
+        </tbody>
+      </table>
+
+      <div style="height:26px"></div>
+      <div class="sec-t" style="font-size:15px">核心业务闭环 A · 作业</div>
+      <p style="font-size:12px;color:var(--ink3);line-height:1.8;margin-bottom:14px">前置：管理员建立班级并分配老师、助教、学生账号。以下为日常的作业闭环。</p>
+      <div class="flow">
+        <div class="flow-step"><div class="fs-n">STEP 01</div><h4>发布作业</h4><p>老师填写内容、截止时间与提交要求；助教发布需老师确认。</p><span class="who">老师 / 助教</span></div>
+        <div class="flow-step"><div class="fs-n">STEP 02</div><h4>学生提交</h4><p>学生或家长用学生账号登录，拍照上传作业图片并附说明。</p><span class="who">学生账号</span></div>
+        <div class="flow-step"><div class="fs-n">STEP 03</div><h4>批改评价</h4><p>老师或助教逐份查看提交，给出等级与文字评语。</p><span class="who">老师 / 助教</span></div>
+        <div class="flow-step"><div class="fs-n">STEP 04</div><h4>反馈触达</h4><p>批改结果推送至学生账号，状态更新为「已批改」。</p><span class="who">系统</span></div>
+      </div>
+
+      <div style="height:18px"></div>
+      <div class="sec-t" style="font-size:15px">核心业务闭环 B · 打卡</div>
+      <p style="font-size:12px;color:var(--ink3);line-height:1.8;margin-bottom:14px">打卡是独立于作业的高频日常任务，按「任务类型 + 日期」留痕。同一任务每天一条记录，系统按人按日归档并统计连续天数。</p>
+      <div class="flow">
+        <div class="flow-step"><div class="fs-n">CHECK-IN 01</div><h4>设置打卡</h4><p>老师定义打卡类型（听写/读课文等）、要求与提交形式，可设为每日或指定日期。</p><span class="who">老师</span></div>
+        <div class="flow-step"><div class="fs-n">CHECK-IN 02</div><h4>每日打卡</h4><p>学生拍照或录音提交，同一任务每天限一次。</p><span class="who">学生账号</span></div>
+        <div class="flow-step"><div class="fs-n">CHECK-IN 03</div><h4>记录归档</h4><p>按学生、任务、日期三维归档，自动累计连续打卡天数。</p><span class="who">系统</span></div>
+        <div class="flow-step"><div class="fs-n">CHECK-IN 04</div><h4>查看统计</h4><p>老师按人或按日查看谁已打卡、连续几天；按周统计全班打卡次数。</p><span class="who">老师 / 助教</span></div>
+      </div>
+
+      <div style="height:18px"></div>
+      <div class="sec-t" style="font-size:15px">核心业务闭环 C · 发音纠正（读课文打卡）</div>
+      <p style="font-size:12px;color:var(--ink3);line-height:1.8;margin-bottom:14px">读课文类语音打卡支持「老师纠正 → 学生重录」的多轮闭环。每一轮纠正与重录都独立留痕，形成可追溯的纠正链。</p>
+      <div class="flow">
+        <div class="flow-step"><div class="fs-n">PRONUN 01</div><h4>学生发音打卡</h4><p>学生上传朗读语音，作为第 1 轮原始记录。</p><span class="who">学生</span></div>
+        <div class="flow-step"><div class="fs-n">PRONUN 02</div><h4>老师纠正发音</h4><p>老师听后录一段纠正发音或写文字提示，关联到该条记录。</p><span class="who">老师 / 助教</span></div>
+        <div class="flow-step"><div class="fs-n">PRONUN 03</div><h4>学生重录</h4><p>学生看到纠正后重新朗读上传，新记录关联原记录，轮次 +1。</p><span class="who">学生</span></div>
+        <div class="flow-step"><div class="fs-n">PRONUN 04</div><h4>纠正链归档</h4><p>原始 → 纠正 → 重录按轮次串成链，可回听对比，统计也计入。</p><span class="who">系统</span></div>
+      </div>
+
+      <div style="height:26px"></div>
+      <div class="sec-t" style="font-size:15px">功能清单与优先级</div>
+      <table class="tbl">
+        <thead><tr><th style="width:23%">功能模块</th><th>功能点</th><th style="width:12%">使用端</th><th style="width:11%">优先级</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="4"><strong>账号与班级</strong></td><td>创建班级、设置年级与学期</td><td>管理员</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td>分配老师 / 助教到班级</td><td>管理员</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td>用户新增 / 禁用 / 角色变更</td><td>管理员</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td>学生账号导入与班级绑定</td><td>管理员</td><td><span class="pill p2">P1</span></td></tr>
+          <tr><td rowspan="4"><strong>作业发布</strong></td><td>新建作业：标题、科目、内容、截止时间、提交形式</td><td>老师 / 助教</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td>选择目标班级 / 科目标签预设</td><td>老师</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td>助教发布作业需老师确认</td><td>老师 / 助教</td><td><span class="pill p2">P1</span></td></tr>
+          <tr><td>编辑与撤回未开始的作业</td><td>老师</td><td><span class="pill p2">P1</span></td></tr>
+          <tr><td rowspan="4"><strong>作业提交</strong></td><td>今日任务列表与截止时间提醒</td><td>学生</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td>图片上传 + 文字说明提交</td><td>学生</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td>提交后修改 / 补交</td><td>学生</td><td><span class="pill p2">P1</span></td></tr>
+          <tr><td>提交历史记录查询</td><td>学生</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td rowspan="4"><strong>批改反馈</strong></td><td>提交列表：已交 / 未交学生视图</td><td>老师 / 助教</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td>等级评价（优秀 / 良好 / 待改进）+ 文字评语</td><td>老师 / 助教</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td>批改结果推送学生账号</td><td>系统</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td>批量批改 / 常用评语模板</td><td>老师 / 助教</td><td><span class="pill p2">P1</span></td></tr>
+          <tr><td rowspan="10"><strong>打卡管理</strong></td><td>创建打卡任务：类型（听写/读课文等）、要求、提交形式、周期</td><td>老师</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td>打卡类型预设与自定义</td><td>老师</td><td><span class="pill p2">P1</span></td></tr>
+          <tr><td>每日打卡提交（图片/语音），同任务每天限一次</td><td>学生</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td>个人打卡记录与连续天数</td><td>学生</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td>班级打卡记录：按人/按任务/按日期查看与统计</td><td>老师 / 助教</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td><b>每周打卡统计</b>：全班每人本周打卡次数、按周对比</td><td>老师 / 助教</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td><b>老师纠正发音</b>：录制纠正语音 / 写文字提示，关联到学生打卡</td><td>老师 / 助教</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td><b>学生重录</b>：看到纠正后重新上传发音，轮次 +1</td><td>学生</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td><b>纠正链留痕</b>：原始 → 纠正 → 重录串成链，可回听对比</td><td>系统</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td>纠正消息推送学生账号</td><td>系统</td><td><span class="pill p2">P1</span></td></tr>
+          <tr><td rowspan="3"><strong>数据与提醒</strong></td><td>首页概览：待批改数、完成率</td><td>老师 / 助教</td><td><span class="pill p1">P0</span></td></tr>
+          <tr><td>新作业 / 截止前 / 批改完成订阅消息提醒</td><td>系统</td><td><span class="pill p2">P1</span></td></tr>
+          <tr><td>按学生查看作业完成情况</td><td>老师 / 助教</td><td><span class="pill p3">P2</span></td></tr>
+        </tbody>
+      </table>
+
+      <div style="height:26px"></div>
+      <div class="sec-t" style="font-size:15px">暂不纳入首期（后续规划）</div>
+      <div class="grid-3">
+        <div class="card"><h3>通知与接龙</h3><p>班级通知、接龙统计、回执确认。二期评估。</p></div>
+        <div class="card"><h3>班级日常管理</h3><p>学生名单、考勤、表现评分与积分榜。二期评估。</p></div>
+        <div class="card"><h3>成绩与学情</h3><p>成绩录入、学情统计与可视化报表。三期评估。</p></div>
+      </div>
+
+      <div class="notice" style="margin-top:20px;background:var(--brand-soft);color:#3559B5">
+        待确认边界：① 老师是否需管理多个班级并切换？② 一个学生账号是否允许多个家长同时登录？③ 图片上传数量上限与格式限制？④ 截止时间后是否允许补交？⑤ 助教发布是「需老师确认」还是「直接发布」？⑥ 同一打卡任务每天是否限一次、漏打是否允许补卡？⑦ 打卡类型用固定预设还是完全自定义？⑧ 发音纠正最多几轮、重录是否算作当天新打卡（还是覆盖原记录）？⑨ 每周统计的周起始日是周一还是周日？原型暂按「单班级 / 多家长共用学生账号 / 最多 3 张图 / 允许补交 / 助教需确认 / 每天一次可补卡 / 预设+自定义 / 最多 3 轮且重录独立计数 / 周一为周起始」处理，请审查时确认。
+      </div>
+    </section>
+
+    <!-- ============ 数据库设计 ============ -->
+    <section id="sec-db">
+      <div class="sec-head">
+        <div class="eyebrow">02 / Database Design</div>
+        <h1>数据库设计<span> · 表结构与关系</span></h1>
+        <p>关系型模型，7 张核心表覆盖四类角色与作业闭环。家长不作为独立角色，通过学生账号的 <code style="font-family:monospace;background:var(--brand-soft);color:#3559B5;padding:2px 6px;border-radius:4px;font-size:12px">parent_openids</code> 字段关联多个家长微信。</p>
+      </div>
+
+      <div class="sec-t" style="font-size:15px">实体关系图（ER）</div>
+      <div class="er-box">
+        <svg viewBox="0 0 1020 620" width="100%" style="min-width:900px" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="ar" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="none" stroke="#A9B8D8" stroke-width="1.6" stroke-linecap="round"/></marker>
+            <marker id="ar2" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="none" stroke="#C8D3E8" stroke-width="1.6" stroke-linecap="round"/></marker>
+          </defs>
+          <!-- 连线 -->
+          <path d="M200,80 L290,80" stroke="#A9B8D8" stroke-width="1.7" fill="none" marker-end="url(#ar)"/>
+          <text x="245" y="70" font-size="10.5" fill="#7C8899" text-anchor="middle">1:N</text>
+          <path d="M460,80 L550,80" stroke="#A9B8D8" stroke-width="1.7" fill="none" marker-end="url(#ar)"/>
+          <text x="505" y="70" font-size="10.5" fill="#7C8899" text-anchor="middle">1:N</text>
+          <path d="M720,80 L810,80" stroke="#A9B8D8" stroke-width="1.7" fill="none" marker-end="url(#ar)"/>
+          <text x="765" y="70" font-size="10.5" fill="#7C8899" text-anchor="middle">1:N</text>
+          <path d="M115,120 L375,228" stroke="#C8D3E8" stroke-width="1.6" fill="none" stroke-dasharray="4 3" marker-end="url(#ar2)"/>
+          <text x="222" y="160" font-size="10.5" fill="#9AA6B6" text-anchor="middle">1:1</text>
+          <path d="M375,120 L375,228" stroke="#A9B8D8" stroke-width="1.7" fill="none" marker-end="url(#ar)"/>
+          <text x="389" y="178" font-size="10.5" fill="#7C8899">1:N</text>
+          <path d="M460,268 L900,120" stroke="#C8D3E8" stroke-width="1.6" fill="none" stroke-dasharray="4 3" marker-end="url(#ar2)"/>
+          <text x="700" y="176" font-size="10.5" fill="#9AA6B6" text-anchor="middle">1:N（学生 → 提交）</text>
+          <!-- 节点 -->
+          <g><rect x="30" y="40" width="170" height="80" rx="9" fill="#EDF2FF" stroke="#4F7CFF" stroke-width="1.5"/><text x="115" y="67" font-size="13" font-weight="600" fill="#3A63E0" text-anchor="middle">users</text><text x="115" y="86" font-size="10.5" fill="#5B6472" text-anchor="middle">用户表（四类角色）</text><text x="115" y="104" font-size="9" fill="#98A2B3" text-anchor="middle">id · openid · role · status</text></g>
+          <g><rect x="290" y="40" width="170" height="80" rx="9" fill="#EDF2FF" stroke="#4F7CFF" stroke-width="1.5"/><text x="375" y="67" font-size="13" font-weight="600" fill="#3A63E0" text-anchor="middle">classes</text><text x="375" y="86" font-size="10.5" fill="#5B6472" text-anchor="middle">班级表</text><text x="375" y="104" font-size="9" fill="#98A2B3" text-anchor="middle">id · name · grade · term</text></g>
+          <g><rect x="550" y="40" width="170" height="80" rx="9" fill="#EDF2FF" stroke="#4F7CFF" stroke-width="1.5"/><text x="635" y="67" font-size="13" font-weight="600" fill="#3A63E0" text-anchor="middle">homework</text><text x="635" y="86" font-size="10.5" fill="#5B6472" text-anchor="middle">作业表</text><text x="635" y="104" font-size="9" fill="#98A2B3" text-anchor="middle">id · class_id · deadline · status</text></g>
+          <g><rect x="810" y="40" width="170" height="80" rx="9" fill="#EDF2FF" stroke="#4F7CFF" stroke-width="1.5"/><text x="895" y="67" font-size="13" font-weight="600" fill="#3A63E0" text-anchor="middle">homework_submissions</text><text x="895" y="86" font-size="10.5" fill="#5B6472" text-anchor="middle">作业提交表</text><text x="895" y="104" font-size="9" fill="#98A2B3" text-anchor="middle">id · images · grade · comment</text></g>
+          <g><rect x="290" y="228" width="170" height="80" rx="9" fill="#FFF3E6" stroke="#FF9F43" stroke-width="1.5"/><text x="375" y="255" font-size="13" font-weight="600" fill="#D97816" text-anchor="middle">students</text><text x="375" y="274" font-size="10.5" fill="#5B6472" text-anchor="middle">学生档案表</text><text x="375" y="292" font-size="9" fill="#98A2B3" text-anchor="middle">user_id · class_id · parent_openids</text></g>
+          <!-- 辅助表说明 -->
+          <text x="30" y="218" font-size="10.5" fill="#98A2B3">其他表：</text>
+          <g><rect x="30" y="228" width="170" height="80" rx="9" fill="#F8FAFD" stroke="#DCE3EF" stroke-width="1.2" stroke-dasharray="4 3"/><text x="115" y="255" font-size="11.5" font-weight="600" fill="#5B6472" text-anchor="middle">class_members</text><text x="115" y="274" font-size="10" fill="#98A2B3" text-anchor="middle">用户 ↔ 班级多对多中间表</text><text x="115" y="291" font-size="9" fill="#B4BDCA" text-anchor="middle">role_in_class · student_no</text></g>
+          <g><rect x="550" y="228" width="170" height="80" rx="9" fill="#F8FAFD" stroke="#DCE3EF" stroke-width="1.2" stroke-dasharray="4 3"/><text x="635" y="255" font-size="11.5" font-weight="600" fill="#5B6472" text-anchor="middle">notifications</text><text x="635" y="274" font-size="10" fill="#98A2B3" text-anchor="middle">消息通知表</text><text x="635" y="291" font-size="9" fill="#B4BDCA" text-anchor="middle">user_id · type · is_read</text></g>
+          <!-- 打卡模块 -->
+          <path d="M290,62 L120,342" stroke="#BFE6D8" stroke-width="1.7" fill="none" marker-end="url(#ar2)"/>
+          <text x="150" y="200" font-size="10.5" fill="#7FBCA6" text-anchor="middle">1:N</text>
+          <path d="M375,308 L375,342" stroke="#BFE6D8" stroke-width="1.7" fill="none" marker-end="url(#ar2)"/>
+          <text x="389" y="328" font-size="10.5" fill="#7FBCA6">1:N</text>
+          <path d="M290,382 L370,382" stroke="#BFE6D8" stroke-width="1.7" fill="none" marker-end="url(#ar2)"/>
+          <text x="330" y="374" font-size="10.5" fill="#7FBCA6" text-anchor="middle">1:N</text>
+          <g><rect x="120" y="342" width="170" height="80" rx="9" fill="#E8F8F2" stroke="#10B981" stroke-width="1.5"/><text x="205" y="369" font-size="12.5" font-weight="600" fill="#0B8F67" text-anchor="middle">checkin_tasks</text><text x="205" y="388" font-size="10.5" fill="#5B6472" text-anchor="middle">打卡任务表</text><text x="205" y="406" font-size="9" fill="#98A2B3" text-anchor="middle">type · cycle · submit_type</text></g>
+          <g><rect x="370" y="342" width="170" height="80" rx="9" fill="#E8F8F2" stroke="#10B981" stroke-width="1.5"/><text x="455" y="369" font-size="12.5" font-weight="600" fill="#0B8F67" text-anchor="middle">checkin_records</text><text x="455" y="388" font-size="10.5" fill="#5B6472" text-anchor="middle">打卡记录表</text><text x="455" y="406" font-size="9" fill="#98A2B3" text-anchor="middle">task_id · student_id · date</text></g>
+          <text x="560" y="372" font-size="10.5" fill="#7FBCA6">绿色为打卡模块：</text>
+          <text x="560" y="390" font-size="9.5" fill="#98A2B3">任务定义「怎么打」，记录保存「谁在哪天打了什么」；</text>
+          <text x="560" y="407" font-size="9.5" fill="#98A2B3">(task_id, student_id, checkin_date) 联合唯一，防重复打卡。</text>
+          <!-- 发音纠正链 -->
+          <path d="M540,422 L540,452" stroke="#E8C9F5" stroke-width="1.7" fill="none" marker-end="url(#ar2)"/>
+          <text x="554" y="440" font-size="10.5" fill="#B98AD2">1:N</text>
+          <path d="M455,422 L300,530" stroke="#E8C9F5" stroke-width="1.6" fill="none" stroke-dasharray="4 3" marker-end="url(#ar2)"/>
+          <text x="330" y="470" font-size="10" fill="#B98AD2" text-anchor="middle">自关联 parent_id</text>
+          <g><rect x="370" y="452" width="220" height="78" rx="9" fill="#F6EBFC" stroke="#A855F7" stroke-width="1.5"/><text x="480" y="479" font-size="12" font-weight="600" fill="#8B3FC7" text-anchor="middle">pronunciation_corrections</text><text x="480" y="498" font-size="10.5" fill="#5B6472" text-anchor="middle">发音纠正表</text><text x="480" y="516" font-size="9" fill="#98A2B3" text-anchor="middle">record_id · teacher_audio · round</text></g>
+          <g><rect x="120" y="530" width="180" height="78" rx="9" fill="#F6EBFC" stroke="#A855F7" stroke-width="1.5"/><text x="210" y="557" font-size="12" font-weight="600" fill="#8B3FC7" text-anchor="middle">checkin_records 自关联</text><text x="210" y="576" font-size="10" fill="#5B6472" text-anchor="middle">parent_record_id · round</text><text x="210" y="593" font-size="9" fill="#98A2B3" text-anchor="middle">1=原始 2=第一次重录…</text></g>
+          <text x="620" y="490" font-size="10.5" fill="#B98AD2">紫色为发音纠正链：</text>
+          <text x="620" y="508" font-size="9.5" fill="#98A2B3">老师纠正 → 学生重录，每一轮留痕；</text>
+          <text x="620" y="525" font-size="9.5" fill="#98A2B3">重录记录通过 parent_record_id 串成链。</text>
+          <text x="620" y="542" font-size="9.5" fill="#98A2B3">每周统计：按 checkin_date 聚合到周，</text>
+          <text x="620" y="559" font-size="9.5" fill="#98A2B3">count(*) 得每人/全班打卡次数。</text>
+        </svg>
+        <div class="db-note"><b>关系要点</b>：一个用户账号对应一个角色；学生档案与用户账号一对一，家长微信以 JSON 数组挂在学生档案上；班级与用户通过 class_members 建立多对多关系（区分班级内身份）；班级下的作业一对多关联提交记录，提交记录再关联到具体学生。<b>打卡模块</b>独立于作业：checkin_tasks 挂在班级下，定义打卡类型（听写/读课文等）与周期；checkin_records 按「任务 + 学生 + 日期」存一条记录，同一天不允许重复，连续天数由记录实时统计。<b>发音纠正</b>：pronunciation_corrections 记录老师的纠正语音/文字，学生的重录作为新的 checkin_records 通过 parent_record_id 自关联，round 标记轮次；<b>每周统计</b>直接按 checkin_date 聚合 count(*)，不建汇总表。</div>
+      </div>
+
+      <div style="height:24px"></div>
+      <div class="sec-t" style="font-size:15px">核心表结构（点击查看字段）</div>
+      <div class="db-tabs" id="dbTabs"></div>
+      <div id="dbTableBox"></div>
+
+      <div style="height:24px"></div>
+      <div class="grid-3">
+        <div class="card"><h3>索引设计</h3><p>users.openid 建唯一索引；submissions(homework_id, student_id) 建联合唯一索引防重复提交；homework(class_id, status) 建复合索引加速列表查询。</p></div>
+        <div class="card"><h3>软删除</h3><p>班级、作业、用户统一用 status 字段标记禁用/归档，不做物理删除，保留历史提交与评语可追溯。</p></div>
+        <div class="card"><h3>权限落地</h3><p>后端在每个写接口校验 role 与 class_members 中的 role_in_class，前端隐藏入口仅作体验优化，不作为安全边界。</p></div>
+      </div>
+    </section>
+
+    <!-- ============ 设计规范 ============ -->
+    <section id="sec-design">
+      <div class="sec-head">
+        <div class="eyebrow">03 / Design System</div>
+        <h1>设计规范<span> · 视觉与组件</span></h1>
+        <p>整体走「清新、亲和、可信赖」的教育产品气质。以蓝为主色传递信任感，橙色作为提醒与待办强调色，绿色表示完成与正向反馈。</p>
+      </div>
+
+      <div class="sec-t" style="font-size:15px">色彩系统</div>
+      <div class="color-row">
+        <div class="swatch"><div class="c" style="background:#4F7CFF"></div><div class="l"><b>品牌蓝</b>#4F7CFF<br>主按钮 / 主视觉</div></div>
+        <div class="swatch"><div class="c" style="background:#3A63E0"></div><div class="l"><b>深蓝</b>#3A63E0<br>渐变 / 悬浮态</div></div>
+        <div class="swatch"><div class="c" style="background:#EDF2FF"></div><div class="l"><b>浅蓝</b>#EDF2FF<br>标签 / 选中背景</div></div>
+        <div class="swatch"><div class="c" style="background:#FF9F43"></div><div class="l"><b>提醒橙</b>#FF9F43<br>待办 / 未提交</div></div>
+        <div class="swatch"><div class="c" style="background:#10B981"></div><div class="l"><b>完成绿</b>#10B981<br>已完成 / 优秀</div></div>
+        <div class="swatch"><div class="c" style="background:#1F2937"></div><div class="l"><b>正文黑</b>#1F2937<br>标题 / 正文</div></div>
+      </div>
+
+      <div style="height:26px"></div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>字体层级</h3>
+          <div class="type-row" style="margin-top:14px">
+            <div class="type-item"><span class="t-w">页面标题 · 17px / 600</span><span style="font-size:17px;font-weight:600">作业详情</span></div>
+            <div class="type-item"><span class="t-w">卡片标题 · 13.5px / 600</span><span style="font-size:13.5px;font-weight:600">语文生字抄写练习</span></div>
+            <div class="type-item"><span class="t-w">正文 · 12.5px / 400</span><span style="font-size:12.5px">请家长督促孩子按时完成并签字</span></div>
+            <div class="type-item" style="border:0"><span class="t-w">辅助信息 · 10.5px / 400</span><span style="font-size:10.5px;color:var(--ink3)">今天 20:00 截止</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>核心组件</h3>
+          <div class="comp-row" style="margin-top:16px">
+            <button class="btn-d">主要按钮</button>
+            <button class="btn-d ghost">次要按钮</button>
+            <button class="btn-d warn">强调按钮</button>
+            <span class="tag-d">进行中</span>
+            <span class="tag-d o">待提交</span>
+            <span class="tag-d g">已批改</span>
+          </div>
+          <div class="comp-row" style="margin-top:18px">
+            <div class="prog-d"><i></i></div><span style="font-size:11px;color:var(--ink3)">进度条 68%</span>
+          </div>
+          <div class="comp-row" style="margin-top:16px">
+            <div class="input-d">请输入作业标题</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="height:26px"></div>
+      <div class="grid-3">
+        <div class="card"><h3>圆角与间距</h3><p>卡片圆角 13px，按钮 9–11px，页面左右边距 16px，卡片间距 10–14px。保持呼吸感。</p></div>
+        <div class="card"><h3>状态语义</h3><p>橙＝需要行动（待提交/待批改），绿＝已完成，灰＝已结束/不可用。颜色不单独承载信息，始终配文字。</p></div>
+        <div class="card"><h3>反馈原则</h3><p>每次提交、批改都有即时 toast 反馈；关键状态变化在列表中同步可见，避免用户重复操作。</p></div>
+      </div>
+    </section>
+
+    <!-- ============ 交互原型 ============ -->
+    <section id="sec-proto">
+      <div class="sec-head">
+        <div class="eyebrow">04 / Interactive Prototype</div>
+        <h1>交互原型<span> · 可点击</span></h1>
+        <p>以下为高保真可交互原型。可切换老师端 / 家长端，点击页面元素完成完整闭环：发布作业 → 家长提交 → 老师批改 → 反馈查看。右侧说明当前页面的设计意图。</p>
+      </div>
+
+      <div class="proto-toolbar">
+        <div class="role-switch">
+          <button id="roleAdmin" onclick="switchRole('admin')">管理员</button>
+          <button id="roleTeacher" class="on" onclick="switchRole('teacher')">老师</button>
+          <button id="roleAssistant" onclick="switchRole('assistant')">助教</button>
+          <button id="roleStudent" onclick="switchRole('student')">学生</button>
+        </div>
+        <div class="hint"><span class="dot"></span>点击卡片、按钮、底部导航均可交互；顶部返回可回退</div>
+        <div class="hint" style="margin-left:auto">当前：<b id="crumb" style="color:var(--ink2)">老师 · 首页</b></div>
+      </div>
+
+      <div class="proto-layout">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="statusbar">
+              <span>16:33</span>
+              <div class="sb-r">
+                <svg width="15" height="12" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+                <svg width="15" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 4.2a10 10 0 0 1 14 0M3.5 6.8a6.5 6.5 0 0 1 9 0M6 9.3a3 3 0 0 1 4 0"/><circle cx="8" cy="11" r=".9" fill="currentColor" stroke="none"/></svg>
+                <svg width="22" height="12" viewBox="0 0 24 12" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="1" width="19" height="10" rx="2.5"/><rect x="3.5" y="3.5" width="13" height="5" rx="1" fill="currentColor"/><path d="M22 4v4" stroke-width="2.5"/></svg>
+              </div>
+            </div>
+            <div class="navbar" id="navbar"></div>
+            <div class="screen" id="screen"></div>
+            <div class="tabbar" id="tabbar"></div>
+          </div>
+          <div class="figcaption">微信小程序 · iPhone 视图 · 390 × 812</div>
+        </div>
+
+        <div class="proto-note" id="protoNote"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ---------------- SVG 图标 ---------------- */
+const I=(n,s=18,c='currentColor')=>{
+ const p={
+  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-7h5v7"/>',
+  book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/>',
+  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  chart:'<path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-9"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+  back:'<path d="m15 18-6-6 6-6"/>',
+  right:'<path d="m9 18 6-6-6-6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  check:'<path d="m20 6-11 11-5-5"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+  send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  star:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.3-6.2 3.3L7 14.2 2 9.3l6.9-1Z"/>',
+  close:'<path d="M18 6 6 18M6 6l12 12"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 5.5a3.5 3.5 0 0 1 0 7M18 15a6 6 0 0 1 4 6"/>',
+  clipboard:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6"/>',
+  camera:'<path d="M4 7h3l2-3h6l2 3h3v13H4Z"/><circle cx="12" cy="13" r="4"/>',
+ };
+ return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p[n]||''}</svg>`;
+};
+
+/* ---------------- 数据 ---------------- */
+let hw=[
+ {id:1,title:'语文：《小蝌蚪找妈妈》生字抄写',subject:'语文',sub:'y',due:'今天 20:00',closed:false,total:37,done:28,require:'生字每个抄写 3 遍，家长检查后签字',type:'图片 + 文字'},
+ {id:2,title:'数学：口算练习册 P12–P13',subject:'数学',sub:'z',due:'今天 21:00',closed:false,total:37,done:19,require:'限时 15 分钟完成，拍照上传',type:'图片'},
+ {id:3,title:'英语：跟读 Unit 3 录音',subject:'英语',sub:'s',due:'12月2日 20:00',closed:true,total:37,done:37,require:'跟读录音 2 遍，语音上传',type:'语音'},
+];
+let subs=[
+ {id:1,hw:1,name:'李小明',initial:'李',av:'',time:'18:32',imgs:2,text:'已按老师要求抄写完成，请老师批改。',status:'已批改',grade:'优秀',comment:'书写工整，继续保持！'},
+ {id:2,hw:1,name:'张思远',initial:'张',av:'g',time:'18:45',imgs:1,text:'',status:'待批改',grade:'',comment:''},
+ {id:3,hw:1,name:'王雨桐',initial:'王',av:'o',time:'19:01',imgs:2,text:'有几个字不太确定，麻烦老师看一下。',status:'待批改',grade:'',comment:''},
+ {id:4,hw:2,name:'李小明',initial:'李',av:'',time:'17:20',imgs:1,text:'口算已完成。',status:'待批改',grade:'',comment:''},
+];
+const students=[['陈一诺','陈',''],['刘子涵','刘','g'],['赵梓萱','赵','o'],['周浩然','周',''],['吴佳怡','吴','g']];
+let checkinTasks=[
+ {id:1,type:'听写打卡',typeIcon:'clipboard',cycle:'每日',title:'语文听写打卡',require:'听写第 8 课生字，拍照上传',submit:'图片',done:31,total:37,streak:6},
+ {id:2,type:'读课文打卡',typeIcon:'book',cycle:'每日',title:'每日读课文打卡',require:'朗读课文 3 遍，语音上传',submit:'语音',done:26,total:37,streak:12},
+ {id:3,type:'口算打卡',typeIcon:'chart',cycle:'周一/三/五',title:'口算每日练',require:'完成 20 道口算题，拍照上传',submit:'图片',done:34,total:37,streak:4},
+];
+let checkinRecords=[
+ {id:1,task:1,name:'李小明',date:'12月3日',time:'07:42',media:'图片 ×1',status:'已打卡',streak:6,text:'听写完成，错 1 个字已订正。',round:1},
+ {id:2,task:2,name:'李小明',date:'12月3日',time:'07:55',media:'语音 0:48',status:'已纠正',streak:12,text:'读课文第 2 段',round:1},
+ {id:3,task:1,name:'李小明',date:'12月2日',time:'07:38',media:'图片 ×1',status:'已打卡',streak:5,text:'',round:1},
+ {id:4,task:2,name:'李小明',date:'12月2日',time:'08:10',media:'语音 1:02',status:'补卡',streak:11,text:'忘记打卡，早上补上。',round:1},
+ {id:5,task:1,name:'李小明',date:'12月1日',time:'07:40',media:'图片 ×1',status:'已打卡',streak:4,text:'',round:1},
+];
+let corrections=[
+ {id:1,record:2,student:'李小明',task:2,teacher:'王老师',round:1,audio:'0:22',text:'" momento " 的"刻"字是二声，不是四声，再读一遍试试。',time:'08:30',read:false},
+ {id:2,record:2,student:'李小明',task:2,teacher:'王老师',round:2,audio:'0:18',text:'这次声调对了，但"像"字要读得更清楚。',time:'16:05',read:true},
+];
+const weeklyStats=[
+ ['李小明',6,6,5,6,23],['张思远',5,6,4,5,20],['王雨桐',6,5,6,6,23],['陈一诺',4,5,5,4,18],['刘子涵',6,6,6,5,23],['赵梓萱',3,4,5,4,16],['周浩然',5,5,5,6,21],['吴佳怡',6,6,5,6,23]
+];
+let checkinDraft={type:'听写打卡',submit:'图片',cycle:'每日',imgs:0,text:''};
+
+/* ---------------- 状态 ---------------- */
+const S={role:'teacher',page:'home',tab:'home',filter:'active',detail:null,draft:{subject:'语文',sub:'y',type:['图片','文字'],imgs:0,text:''},grade:{},toast:''};
+const ROLE_NAME={admin:'管理员',teacher:'老师',assistant:'助教',student:'学生'};
+
+/* ---------------- 页面渲染 ---------------- */
+function navTitle(){
+ const m={home:'班级小管家',list:'作业管理',publish:'发布作业',detail:'作业详情',review:'批改作业',stats:'完成情况',records:'提交记录',mine:'我的',classes:'班级管理',users:'用户管理',checkin:S.role==='student'?'每日打卡':'打卡管理',checkinDetail:'打卡详情',checkinCreate:'新建打卡',checkinRecord:'打卡记录',weeklyStats:'每周统计',correctPron:'纠正发音',correctionChain:'纠正链',reRecord:'重新录制'};
+ return m[S.page]||'班级小管家';
+}
+function showBack(){return !['home','list','records','mine','classes','users','checkin'].includes(S.page);}
+function renderNav(){
+ const backTo=()=>{
+  if(S.page==='review')return 'detail';
+  if(S.page==='correctPron')return 'checkinDetail';
+  if(S.page==='correctionChain'||S.page==='reRecord')return S.role==='student'?'checkinRecord':'checkinDetail';
+  if(S.page==='weeklyStats')return 'checkin';
+  if(S.page.startsWith('checkin'))return 'checkin';
+  return 'list';
+ };
+ document.getElementById('navbar').innerHTML=
+  (showBack()?`<button class="nb-back" onclick="go(${JSON.stringify(backTo())})">${I('back',21)}</button>`:'')+
+  `<span class="nb-title">${navTitle()}</span>`;
+}
+function renderTab(){
+ const t=document.getElementById('tabbar');
+ const cfg={
+  admin:[['home','home','首页'],['classes','users','班级'],['users','clipboard','用户'],['mine','user','我的']],
+  teacher:[['home','home','首页'],['list','book','作业'],['publish','plus','发布'],['checkin','star','打卡'],['mine','user','我的']],
+  assistant:[['home','home','首页'],['list','book','作业'],['checkin','star','打卡'],['mine','user','我的']],
+  student:[['home','home','首页'],['list','book','作业'],['checkin','star','打卡'],['records','clipboard','记录'],['mine','user','我的']]
+ }[S.role];
+ t.innerHTML=cfg.map(([k,ic,l])=>k==='publish'
+  ?`<button class="tb mid ${S.tab===k?'on':''}" onclick="go('publish')"><span class="mid-btn">${I('plus',21,'#fff')}</span><span>发布</span></button>`
+  :`<button class="tb ${S.tab===k?'on':''}" onclick="go('${k}')">${I(ic,19,S.tab===k?'#4F7CFF':'#98A2B3')}<span>${l}</span></button>`).join('');
+}
+function render(){
+ renderNav();renderTab();
+ const el=document.getElementById('screen');
+ const pages={
+  admin:{home:aHome,classes:aClasses,users:aUsers,mine:aMine},
+  teacher:{home:tHome,list:tList,publish:tPublish,detail:tDetail,review:tReview,stats:tStats,checkin:tCheckin,checkinDetail:tCheckinDetail,checkinCreate:tCheckinCreate,weeklyStats:tWeeklyStats,correctPron:tCorrectPron,correctionChain:tCorrectionChain,mine:tMine},
+  assistant:{home:asHome,list:tList,detail:tDetail,review:tReview,stats:tStats,checkin:asCheckin,checkinDetail:tCheckinDetail,weeklyStats:tWeeklyStats,correctPron:tCorrectPron,correctionChain:tCorrectionChain,mine:asMine},
+  student:{home:sHome,list:sList,detail:sDetail,checkin:sCheckin,checkinDetail:sCheckinDetail,checkinRecord:sCheckinRecord,reRecord:sReRecord,correctionChain:tCorrectionChain,records:sRecords,mine:sMine}
+ };
+ const map=pages[S.role];
+ let h=(map[S.page]||map.home)();
+ el.innerHTML=h+(S.toast?`<div class="toast">${S.toast}</div>`:'');
+ el.scrollTop=0;
+ document.getElementById('crumb').textContent=ROLE_NAME[S.role]+' · '+navTitle();
+ renderNote();
+ if(S.toast){const msg=S.toast;S.toast='';setTimeout(()=>{const t=document.querySelector('.toast');if(t&&t.textContent===msg)t.remove();},1500);}
+}
+function go(p){S.page=p;S.tab=['home','list','stats','records','mine','publish','classes','users','checkin'].includes(p)?p:S.tab;render();}
+function toast(m){S.toast=m;render();}
+
+/* ---- 老师端页面 ---- */
+function hwCard(x){
+ return `<div class="m-card" onclick="S.detail=${x.id};go('detail')">
+  <div class="mc-h"><span class="sub-tag ${x.sub}">${x.subject}</span><span class="due">${I('clock',11,'#98A2B3')} ${x.due}</span></div>
+  <div class="mc-title">${x.title}</div>
+  <div class="pbar ${x.done<x.total*0.6?'o':''}"><i style="width:${Math.round(x.done/x.total*100)}%"></i></div>
+  <div class="mc-meta"><span>${x.done}/${x.total} 人已提交</span><span class="state ${x.closed?'gray':'wait'}">${x.closed?'已结束':'进行中'}</span></div>
+ </div>`;
+}
+function tHome(){
+ const pend=subs.filter(s=>s.status==='待批改').length;
+ return `<div class="pg">
+  <div class="hero-m">
+   <div class="hm-top"><span>星期三 · 12月3日</span><span>${I('bell',18)}</span></div>
+   <div class="hm-name">王老师，早上好</div><div class="hm-sub">三年级(2)班 · 共 37 名学生</div>
+   <div class="hm-stats"><div><b>3</b><span>今日作业</span></div><div><b>${pend}</b><span>待批改</span></div><div><b>81%</b><span>打卡率</span></div></div>
+   <div class="quick">
+    <div onclick="go('publish')">${I('edit',19)}发布作业</div>
+    <div onclick="go('list')">${I('book',19)}作业管理</div>
+    <div onclick="go('checkin')">${I('star',19)}打卡管理</div>
+    <div onclick="toast('消息中心：暂无新消息')">${I('bell',19)}消息</div>
+   </div>
+  </div>
+  <div class="sec-t">进行中的作业 <span class="more" onclick="go('list')">查看全部 ${I('right',12)}</span></div>
+  ${hw.filter(x=>!x.closed).map(hwCard).join('')}
+  <div style="height:12px"></div>
+ </div>`;
+}
+function tList(){
+ const arr=hw.filter(x=>S.filter==='active'?!x.closed:x.closed);
+ return `<div class="pg">
+  <div class="seg"><button class="${S.filter==='active'?'on':''}" onclick="S.filter='active';render()">进行中 (${hw.filter(x=>!x.closed).length})</button><button class="${S.filter==='done'?'on':''}" onclick="S.filter='done';render()">已结束 (${hw.filter(x=>x.closed).length})</button></div>
+  ${arr.length?arr.map(hwCard).join(''):'<div class="empty">暂无作业</div>'}
+  ${S.role==='teacher'?`<button class="primary-btn" style="margin-top:8px" onclick="go('publish')">+ 发布新作业</button>`:`<div class="notice" style="margin-top:8px">助教发布作业需老师确认后生效；你可查看作业进度并协助批改。</div>`}
+ </div>`;
+}
+function tPublish(){
+ const d=S.draft;
+ return `<div class="pg">
+  <div class="form-group"><label>作业标题</label><input id="fTitle" placeholder="例如：语文生字抄写练习"></div>
+  <div class="form-group"><label>科目</label><div class="chips">${[['语文','y'],['数学','z'],['英语','s'],['科学','s']].map(([n,k])=>`<span class="chip ${d.subject===n?'on':''}" onclick="S.draft.subject='${n}';S.draft.sub='${k}';render()">${n}</span>`).join('')}</div></div>
+  <div class="form-group"><label>作业内容</label><textarea id="fContent" placeholder="请输入作业要求与说明"></textarea></div>
+  <div class="form-group"><label>截止时间</label><input type="text" id="fDue" placeholder="今天 20:00" value="今天 20:00"></div>
+  <div class="form-group"><label>提交形式</label><div class="chips">${['图片','文字','语音'].map(n=>`<span class="chip ${d.type.includes(n)?'on':''}" onclick="const a=S.draft.type;S.draft.type=a.includes('${n}')?a.filter(v=>v!=='${n}'):[...a,'${n}'];render()">${n}</span>`).join('')}</div></div>
+  <div class="notice">发布后将立即通知本班 37 位家长，请确认内容无误。</div>
+  <button class="primary-btn" onclick="publishHw()">发布作业</button>
+ </div>`;
+}
+function publishHw(){
+ const t=document.getElementById('fTitle')?.value.trim();
+ if(!t){toast('请填写作业标题');return;}
+ hw.unshift({id:Date.now(),title:t,subject:S.draft.subject,sub:S.draft.sub,due:document.getElementById('fDue')?.value||'今天 20:00',closed:false,total:37,done:0,require:document.getElementById('fContent')?.value||'请按时完成作业',type:S.draft.type.join(' + ')});
+ S.draft={subject:'语文',sub:'y',type:['图片','文字'],imgs:0,text:''};
+ S.filter='active';go('list');setTimeout(()=>toast('作业发布成功，已通知家长'),260);
+}
+function tDetail(){
+ const x=hw.find(h=>h.id===S.detail)||hw[0];
+ const list=subs.filter(s=>s.hw===x.id);
+ return `<div class="pg">
+  <div class="detail-head">
+   <div class="mc-h"><span class="sub-tag ${x.sub}">${x.subject}</span><span class="due">${x.closed?'已结束':'进行中'}</span></div>
+   <div class="dh-title">${x.title}</div>
+   <div class="dh-info">截止时间：${x.due}<br>提交形式：${x.type}<br>目标班级：三年级(2)班 · 37人</div>
+   <div class="req-box">作业要求：${x.require}</div>
+  </div>
+  <div class="m-card"><div class="mc-meta" style="font-size:11.5px"><span>已提交 <b style="color:var(--brand)">${x.done}</b> / ${x.total} 人</span><span>待批改 ${list.filter(s=>s.status==='待批改').length} 份</span></div><div class="pbar"><i style="width:${Math.round(x.done/x.total*100)}%"></i></div></div>
+  <div class="sec-t">学生提交 <span class="more" onclick="go('stats')">查看完成情况 ${I('right',12)}</span></div>
+  ${list.length?list.map(s=>`<div class="review-card">
+   <div class="rc-top"><span class="avatar ${s.av}">${s.initial}</span><div><div class="nm" style="font-size:12.5px;font-weight:600">${s.name}</div><div class="sb" style="font-size:10px;color:var(--ink3)">提交于 ${s.time} · ${s.imgs} 张图片</div></div><span class="state ${s.status==='已批改'?'done':'wait'}" style="margin-left:auto">${s.status}</span></div>
+   ${s.text?`<div class="rc-body">${s.text}</div>`:''}
+   ${s.comment?`<div class="rc-body" style="color:#0B8F67;background:var(--green-soft);padding:8px;border-radius:7px;margin-top:8px">老师评语：${s.comment}</div>`:''}
+   <div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="mini-btn ${s.status==='待批改'?'fill':''}" onclick="S.reviewId=${s.id};go('review')">${s.status==='已批改'?'查看批改':'去批改'}</button></div>
+  </div>`).join(''):'<div class="empty">暂无学生提交</div>'}
+ </div>`;
+}
+function tReview(){
+ const s=subs.find(v=>v.id===S.reviewId)||subs[0];
+ const g=S.grade[s.id]||s.grade;
+ return `<div class="pg">
+  <div class="review-card" style="padding:15px">
+   <div class="rc-top"><span class="avatar ${s.av}">${s.initial}</span><div><div style="font-size:13px;font-weight:600">${s.name}</div><div style="font-size:10.5px;color:var(--ink3);margin-top:2px">提交于 ${s.time}</div></div></div>
+   <div style="display:flex;gap:8px;margin-top:14px">${[1,2].map(i=>`<div style="flex:1;height:110px;background:linear-gradient(135deg,#E8EDF7,#F5F7FB);border:1px solid var(--line);border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--ink3)">${I('image',26,'#B9C4D6')}</div>`).join('')}</div>
+   ${s.text?`<div class="rc-body" style="margin-left:0">${s.text}</div>`:''}
+  </div>
+  <div class="form-group"><label>评价等级</label><div class="grade-row" style="margin-left:0">
+   ${['优秀','良好','待改进'].map(v=>`<button class="${g===v?'on '+(v==='待改进'?'bad':''):''}" onclick="S.grade[${s.id}]='${v}';render()">${v}</button>`).join('')}
+  </div></div>
+  <div class="form-group"><label>老师评语</label><textarea id="fComment" placeholder="写下鼓励或改进建议">${s.comment}</textarea></div>
+  <button class="primary-btn" onclick="submitGrade(${s.id})">提交批改结果</button>
+  <div class="notice" style="margin-top:12px;background:var(--green-soft);color:#0B8F67">提交后家长将收到订阅消息提醒，可在「提交记录」中查看。</div>
+ </div>`;
+}
+function submitGrade(id){
+ const s=subs.find(v=>v.id===id);const g=S.grade[id]||s.grade||'良好';
+ s.status='已批改';s.grade=g;s.comment=document.getElementById('fComment')?.value.trim()||'已阅，请继续保持！';
+ go('detail');setTimeout(()=>toast('批改已提交，家长将收到通知'),260);
+}
+function tStats(){
+ return `<div class="pg">
+  <div class="m-card"><div class="big-num"><b>76%</b><span>本班作业平均完成率</span></div><div class="pbar" style="height:7px"><i style="width:76%"></i></div></div>
+  <div class="sec-t">学生完成情况</div>
+  ${students.map(([n,i,a],k)=>`<div class="stu-row"><span class="avatar ${a}">${i}</span><div><div class="nm">${n}</div><div class="sb">已提交 ${[5,4,5,3,5][k]}/5 项作业</div></div><div class="rt"><span class="state ${k===3?'wait':'done'}">${k===3?'有未完成':'全部完成'}</span>${I('right',13,'#C6CDD8')}</div></div>`).join('')}
+  <div class="notice" style="margin-top:14px">点击学生可查看其逐项作业记录（P2 功能，原型暂未展开）。</div>
+ </div>`;
+}
+function tMine(){
+ return `<div class="pg"><div class="m-card" style="text-align:center;padding:26px"><span class="avatar" style="width:58px;height:58px;font-size:18px;margin:0 auto">王</span><div style="font-size:15px;font-weight:600;margin-top:12px">王老师</div><div style="font-size:11px;color:var(--ink3);margin-top:5px">三年级(2)班 · 班主任</div></div>
+ ${[['班级管理','users'],['消息通知','bell'],['使用帮助','book'],['设置','user']].map(([n,ic])=>`<div class="m-card" style="display:flex;align-items:center;gap:10px;padding:14px" onclick="toast('${n}：原型暂未展开')">${I(ic,17,'#4F7CFF')}<span style="font-size:12.5px">${n}</span><span style="margin-left:auto">${I('right',14,'#C6CDD8')}</span></div>`).join('')}</div>`;
+}
+
+/* ---- 家长端页面 ---- */
+function pCard(x){
+ const mine=subs.find(s=>s.hw===x.id);
+ return `<div class="m-card" onclick="S.detail=${x.id};go('detail')">
+  <div class="mc-h"><span class="sub-tag ${x.sub}">${x.subject}</span><span class="due">${x.due}</span></div>
+  <div class="mc-title">${x.title}</div>
+  <div class="mc-meta"><span>${x.type}</span><span class="state ${mine?(mine.status==='已批改'?'done':'done'):'wait'}">${mine?(mine.status==='已批改'?'已批改':'已提交'):'待提交'}</span></div>
+ </div>`;
+}
+function pHome(){
+ const wait=hw.filter(x=>!x.closed&&!subs.find(s=>s.hw===x.id)).length;
+ return `<div class="pg">
+  <div class="hero-m" style="background:linear-gradient(125deg,#FF9F43,#FFC078)">
+   <div class="hm-top"><span>星期三 · 12月3日</span><span>${I('bell',18)}</span></div>
+   <div class="hm-name">李小明的作业</div><div class="hm-sub">三年级(2)班 · 家长端</div>
+   <div class="hm-stats"><div><b>${wait}</b><span>待提交</span></div><div><b>2</b><span>已提交</span></div><div><b>1</b><span>老师评语</span></div></div>
+  </div>
+  ${wait?`<div class="notice" style="margin-top:14px">今天还有 ${wait} 项作业待提交，请督促孩子按时完成。</div>`:''}
+  <div class="m-card" style="border-color:var(--green);background:var(--green-soft)" onclick="go('checkin')"><div class="mc-h"><span class="sub-tag s">每日打卡</span><span class="due">2 项待打卡</span></div><div class="mc-title" style="margin:6px 0">听写打卡 · 读课文打卡</div><div class="mc-meta"><span style="color:#0B8F67">连续打卡 6 天</span><span>去打卡 ${I('right',12)}</span></div></div>
+  <div class="sec-t">今日作业 <span class="more" onclick="go('list')">全部作业 ${I('right',12)}</span></div>
+  ${hw.filter(x=>!x.closed).map(pCard).join('')}
+  <div class="sec-t">最近反馈</div>
+  ${subs.filter(s=>s.comment).map(s=>`<div class="m-card" onclick="go('records')"><div class="mc-h"><span class="sub-tag s">老师评语</span><span class="due">${s.time}</span></div><div style="font-size:12px;color:var(--ink2);line-height:1.6">${s.comment}</div></div>`).join('')}
+ </div>`;
+}
+function pList(){
+ return `<div class="pg"><div class="seg"><button class="on">全部作业</button><button onclick="toast('筛选：待提交')">待提交</button></div>
+  ${hw.map(pCard).join('')}
+  <div class="empty">— 没有更多作业了 —</div>
+ </div>`;
+}
+function pDetail(){
+ const x=hw.find(h=>h.id===S.detail)||hw[0];
+ const mine=subs.find(s=>s.hw===x.id&&s.name==='李小明');
+ return `<div class="pg">
+  <div class="detail-head">
+   <div class="mc-h"><span class="sub-tag ${x.sub}">${x.subject}</span><span class="due">${I('clock',11,'#98A2B3')} ${x.due}</span></div>
+   <div class="dh-title">${x.title}</div>
+   <div class="dh-info">老师：王老师<br>提交形式：${x.type}</div>
+   <div class="req-box">${x.require}</div>
+  </div>
+  ${mine?`<div class="m-card" style="border-color:var(--green)">
+   <div class="mc-h"><span class="state ${mine.status==='已批改'?'done':'done'}">${mine.status==='已批改'?'已批改':'已提交 · 待批改'}</span><span class="due">${mine.time}</span></div>
+   <div style="font-size:11.5px;color:var(--ink2);line-height:1.7">${mine.text||'已上传作业图片'}</div>
+   ${mine.comment?`<div style="font-size:11.5px;color:#0B8F67;background:var(--green-soft);padding:10px;border-radius:8px;margin-top:10px">老师评语（${mine.grade}）：${mine.comment}</div>`:''}
+  </div>
+  ${mine.status!=='已批改'?`<button class="ghost-btn" onclick="toast('已重新上传，可覆盖原提交')">修改提交内容</button>`:''}
+ `:`<div class="form-group"><label>上传作业图片（最多 3 张）</label><div style="display:flex;gap:8px">
+   ${[0,1].map(i=>`<div class="upload ${S.draft.imgs>i?'filled':''}" onclick="S.draft.imgs=Math.min(3,S.draft.imgs+1);render()">${I(S.draft.imgs>i?'check':'camera',20,S.draft.imgs>i?'#4F7CFF':'#98A2B3')}<span>${S.draft.imgs>i?'已上传':'添加图片'}</span></div>`).join('')}
+  </div></div>
+  <div class="form-group"><label>给老师的说明（选填）</label><textarea id="pText" placeholder="例如：孩子有几道题不太确定">${S.draft.text}</textarea></div>
+  <button class="primary-btn" onclick="submitHw(${x.id})">提交作业</button>`}
+  <div class="notice" style="margin-top:12px">截止时间后仍可补交，但会标记为「补交」提醒老师。</div>
+ </div>`;
+}
+function submitHw(id){
+ if(S.draft.imgs===0){toast('请先上传至少一张作业图片');return;}
+ subs.unshift({id:Date.now(),hw:id,name:'李小明',initial:'李',av:'',time:'16:33',imgs:S.draft.imgs,text:document.getElementById('pText')?.value.trim()||'',status:'待批改',grade:'',comment:''});
+ const x=hw.find(h=>h.id===id);x.done++;
+ S.draft.imgs=0;S.draft.text='';go('records');setTimeout(()=>toast('提交成功，老师批改后会通知你'),260);
+}
+function pRecords(){
+ return `<div class="pg">
+  <div class="seg"><button class="on">全部记录</button><button onclick="toast('筛选：已批改')">已批改</button></div>
+  ${subs.filter(s=>s.name==='李小明').map(s=>{const x=hw.find(h=>h.id===s.hw);return `<div class="m-card" onclick="S.detail=${s.hw};go('detail')">
+   <div class="mc-h"><span class="sub-tag ${x?.sub||'y'}">${x?.subject||'语文'}</span><span class="due">${s.time}</span></div>
+   <div class="mc-title" style="font-size:12.5px">${x?.title||'作业'}</div>
+   <div class="mc-meta"><span>${s.imgs} 张图片${s.text?' · 含文字说明':''}</span><span class="state ${s.status==='已批改'?'done':'wait'}">${s.status}</span></div>
+   ${s.comment?`<div style="font-size:11px;color:#0B8F67;background:var(--green-soft);padding:8px;border-radius:7px;margin-top:9px">${s.grade} · ${s.comment}</div>`:''}
+  </div>`;}).join('')}
+  <div class="empty">— 没有更多记录了 —</div>
+ </div>`;
+}
+function pMine(){
+ return `<div class="pg"><div class="m-card" style="text-align:center;padding:26px"><span class="avatar o" style="width:58px;height:58px;font-size:18px;margin:0 auto">李</span><div style="font-size:15px;font-weight:600;margin-top:12px">李小明</div><div style="font-size:11px;color:var(--ink3);margin-top:5px">三年级(2)班 · 家长账号</div></div>
+ <div class="m-card"><div class="big-num" style="padding:6px 0"><b style="color:var(--orange)">5</b><span>本月累计提交作业</span></div></div>
+ ${[['孩子信息','users'],['消息通知','bell'],['使用帮助','book'],['设置','user']].map(([n,ic])=>`<div class="m-card" style="display:flex;align-items:center;gap:10px;padding:14px" onclick="toast('${n}：原型暂未展开')">${I(ic,17,'#4F7CFF')}<span style="font-size:12.5px">${n}</span><span style="margin-left:auto">${I('right',14,'#C6CDD8')}</span></div>`).join('')}</div>`;
+}
+
+/* ---- 打卡模块：老师端 ---- */
+function checkinCard(x){
+ return `<div class="m-card" onclick="S.checkinId=${x.id};go('checkinDetail')">
+  <div class="mc-h"><span class="sub-tag s">${x.type}</span><span class="due">${I('calendar',11,'#98A2B3')} ${x.cycle}</span></div>
+  <div class="mc-title">${x.title}</div>
+  <div style="font-size:11px;color:var(--ink3);line-height:1.6;margin-bottom:8px">${x.require}</div>
+  <div class="pbar"><i style="width:${Math.round(x.done/x.total*100)}%"></i></div>
+  <div class="mc-meta"><span>今日 ${x.done}/${x.total} 人已打卡</span><span style="color:var(--green)">连续 ${x.streak} 天</span></div>
+ </div>`;
+}
+function tCheckin(){
+ return `<div class="pg">
+  <div class="hero-m" style="background:linear-gradient(125deg,#10B981,#5ED4B0)">
+   <div class="hm-top"><span>打卡管理 · 12月3日</span><span>${I('bell',18)}</span></div>
+   <div class="hm-name">今日打卡概况</div><div class="hm-sub">三年级(2)班 · 3 项打卡任务</div>
+   <div class="hm-stats"><div><b>3</b><span>打卡任务</span></div><div><b>30</b><span>今日人次</span></div><div><b>81%</b><span>平均打卡率</span></div></div>
+  </div>
+  <div class="m-card" style="display:flex;align-items:center;gap:10px;padding:13px;background:var(--brand-soft);border-color:var(--brand-soft2)" onclick="go('weeklyStats')"><span style="width:34px;height:34px;border-radius:9px;background:var(--brand);display:flex;align-items:center;justify-content:center">${I('chart',17,'#fff')}</span><div><div style="font-size:12.5px;font-weight:600;color:var(--brand)">每周打卡统计</div><div style="font-size:10.5px;color:var(--ink3);margin-top:2px">本周 182 人次 · 人均 5 次</div></div><span style="margin-left:auto">${I('right',14,'#4F7CFF')}</span></div>
+  <div class="sec-t">打卡任务 <span class="more" onclick="go('checkinCreate')">+ 新建任务</span></div>
+  ${checkinTasks.map(checkinCard).join('')}
+  <button class="primary-btn" style="margin-top:8px" onclick="go('checkinCreate')">+ 新建打卡任务</button>
+  <div class="notice" style="margin-top:12px">同一任务每名学生每天一条记录；连续天数由系统按日期自动统计，无需手动维护。</div>
+ </div>`;
+}
+function asCheckin(){
+ return tCheckin().replace('打卡管理 · 12月3日','打卡核对 · 12月3日').replace('<button class="primary-btn" style="margin-top:8px" onclick="go(\'checkinCreate\')">+ 新建打卡任务</button>','').replace('<div class="sec-t">打卡任务 <span class="more" onclick="go(\'checkinCreate\')">+ 新建任务</span></div>','<div class="sec-t">打卡任务 <span class="more">助教仅可核对</span></div>');
+}
+function tCheckinDetail(){
+ const x=checkinTasks.find(t=>t.id===S.checkinId)||checkinTasks[0];
+ const rows=students.map(([n,i,a],k)=>[n,i,a,k===0?'07:42':k===1?'07:55':k===2?'08:12':k===3?'—':'07:30',k===3?'未打卡':'已打卡',[6,12,3,0,9][k]]);
+ return `<div class="pg">
+  <div class="detail-head">
+   <div class="mc-h"><span class="sub-tag s">${x.type}</span><span class="due">${x.cycle}</span></div>
+   <div class="dh-title">${x.title}</div>
+   <div class="dh-info">提交形式：${x.submit}<br>要求：${x.require}<br>开始日期：9月1日 · 长期有效</div>
+  </div>
+  <div class="m-card"><div class="big-num"><b style="color:var(--green)">${Math.round(x.done/x.total*100)}%</b><span>今日打卡率 · ${x.done}/${x.total} 人</span></div><div class="pbar"><i style="width:${Math.round(x.done/x.total*100)}%"></i></div></div>
+  <div class="sec-t">今日学生记录 <span class="more" onclick="go('weeklyStats')">每周统计 ${I('right',12)}</span></div>
+  ${rows.map(([n,i,a,t,st,streak],k)=>`<div class="stu-row"><span class="avatar ${a}">${i}</span><div><div class="nm">${n}</div><div class="sb">${t==='—'?'尚未提交':'打卡时间 '+t} · 连续 ${streak} 天${k===1&&x.submit==='语音'?' · 有纠正':''}</div></div><div class="rt"><span class="state ${st==='已打卡'?'done':'wait'}">${st}</span><button class="mini-btn" ${k===1&&x.submit==='语音'?`onclick="S.recordId=2;go('correctPron')"`:`onclick="toast('${n} 的打卡记录：原型暂未展开')"`}>${k===1&&x.submit==='语音'?'纠正发音':'记录'}</button></div></div>`).join('')}
+  <div class="notice" style="margin-top:14px">语音打卡可点击「纠正发音」录制纠正语音或写提示；学生重录后形成纠正链，可回听对比。</div>
+ </div>`;
+}
+function tCheckinCreate(){
+ const d=checkinDraft;
+ return `<div class="pg">
+  <div class="form-group"><label>打卡类型</label><div class="chips">${['听写打卡','读课文打卡','口算打卡','自定义'].map(n=>`<span class="chip ${d.type===n?'on':''}" onclick="checkinDraft.type='${n}';render()">${n}</span>`).join('')}</div></div>
+  <div class="form-group"><label>任务名称</label><input id="ckTitle" placeholder="例如：每日读课文打卡"></div>
+  <div class="form-group"><label>打卡要求</label><textarea id="ckReq" placeholder="例如：朗读课文 3 遍，语音上传"></textarea></div>
+  <div class="form-group"><label>提交形式</label><div class="chips">${['图片','语音','图片 + 语音'].map(n=>`<span class="chip ${d.submit===n?'on':''}" onclick="checkinDraft.submit='${n}';render()">${n}</span>`).join('')}</div></div>
+  <div class="form-group"><label>打卡周期</label><div class="chips">${['每日','周一/三/五','自定义'].map(n=>`<span class="chip ${d.cycle===n?'on':''}" onclick="checkinDraft.cycle='${n}';render()">${n}</span>`).join('')}</div></div>
+  <button class="primary-btn" onclick="createCheckin()">创建打卡任务</button>
+  <div class="notice" style="margin-top:12px">创建后本班学生每天可在「打卡」中看到该任务并提交。</div>
+ </div>`;
+}
+function createCheckin(){
+ const t=document.getElementById('ckTitle')?.value.trim();
+ if(!t){toast('请填写任务名称');return;}
+ checkinTasks.push({id:Date.now(),type:checkinDraft.type,typeIcon:'star',cycle:checkinDraft.cycle,title:t,require:document.getElementById('ckReq')?.value||'请按要求完成打卡',submit:checkinDraft.submit,done:0,total:37,streak:0});
+ S.checkinId=checkinTasks[checkinTasks.length-1].id;
+ go('checkinDetail');setTimeout(()=>toast('打卡任务已创建'),260);
+}
+
+/* ---- 每周统计 ---- */
+function tWeeklyStats(){
+ const total=weeklyStats.reduce((a,r)=>a+r[5],0);
+ return `<div class="pg">
+  <div class="hero-m" style="background:linear-gradient(125deg,#10B981,#5ED4B0)">
+   <div class="hm-top"><span>第 49 周 · 11月30日–12月6日</span><span onclick="toast('切换周次：原型暂未展开')" style="cursor:pointer">${I('calendar',18)}</span></div>
+   <div class="hm-name">本周打卡统计</div><div class="hm-sub">三年级(2)班 · 37 名学生</div>
+   <div class="hm-stats"><div><b>${total}</b><span>本周打卡人次</span></div><div><b>${Math.round(total/37)}</b><span>人均次数</span></div><div><b>83%</b><span>日均打卡率</span></div></div>
+  </div>
+  <div class="sec-t">每日人次趋势</div>
+  <div class="m-card"><div style="display:flex;align-items:flex-end;gap:8px;height:90px;padding:6px 4px 0">
+   ${[['一',72],['二',84],['三',91],['四',68],['五',88],['六',42],['日',38]].map(([d,v])=>`<div style="flex:1;text-align:center"><div style="font-size:9px;color:var(--ink3);margin-bottom:4px">${v}</div><div style="height:${v*0.62}px;background:linear-gradient(180deg,#5ED4B0,#10B981);border-radius:5px 5px 0 0"></div><div style="font-size:9.5px;color:var(--ink3);margin-top:5px">${d}</div></div>`).join('')}
+  </div></div>
+  <div class="sec-t">每人打卡次数 <span class="more" onclick="toast('导出 Excel：原型暂未展开')">导出 ${I('right',12)}</span></div>
+  <div class="seg"><button class="on">本周</button><button onclick="toast('上周数据：原型暂未展开')">上周</button></div>
+  ${weeklyStats.slice(0,6).map(([n,a,b,c,d,t],i)=>`<div class="stu-row"><span class="avatar ${i<3?'g':''}">${i+1}</span><div><div class="nm">${n}</div><div class="sb">一 ${a} · 二 ${b} · 三 ${c} · 四 ${d}</div></div><div class="rt"><b style="font-size:16px;color:var(--brand)">${t}</b><span style="font-size:10px;color:var(--ink3)">次</span></div></div>`).join('')}
+  <div class="notice" style="margin-top:12px">统计口径：按打卡日期聚合，含补卡与重录记录。点击学生可查看其本周每日明细（原型暂未展开）。</div>
+ </div>`;
+}
+
+/* ---- 发音纠正 ---- */
+function tCorrectPron(){
+ const r=checkinRecords.find(x=>x.id===S.recordId)||checkinRecords[1];
+ const c=corrections.find(x=>x.record===r.id);
+ return `<div class="pg">
+  <div class="detail-head">
+   <div class="mc-h"><span class="sub-tag s">读课文打卡</span><span class="due">第 ${r.round} 轮</span></div>
+   <div class="dh-title">纠正发音 · 李小明</div>
+   <div class="dh-info">打卡时间：12月3日 ${r.time}<br>学生录音：${r.media}</div>
+  </div>
+  <div class="m-card" style="background:var(--brand-soft);border-color:var(--brand-soft2)">
+   <div style="font-size:11.5px;color:#3559B5;font-weight:600;margin-bottom:9px">${I('star',13,'#3559B5')} 学生原声</div>
+   <div style="display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:50%;background:var(--brand);display:flex;align-items:center;justify-content:center">${I('send',15,'#fff')}</div><div style="flex:1;height:5px;background:var(--brand-soft2);border-radius:5px"><div style="width:55%;height:100%;background:var(--brand);border-radius:5px"></div></div><span style="font-size:10px;color:#3559B5">0:48</span></div>
+  </div>
+  ${c?`<div class="notice" style="background:#F6EBFC;color:#8B3FC7">已有第 ${c.round} 轮纠正，可继续追加新一轮纠正。</div>`:''}
+  <div class="form-group"><label>录制纠正发音（推荐）</label><div class="upload" style="width:100%;height:64px;flex-direction:row;gap:9px" onclick="toast('录音功能：原型以占位表示')">${I('camera',20,'#4F7CFF')}<span style="font-size:11.5px;color:var(--brand)">点击录制纠正发音</span></div></div>
+  <div class="form-group"><label>文字提示（选填）</label><textarea id="pronText" placeholder="例如：「刻」字是二声，再读一遍试试">${c?.text||''}</textarea></div>
+  <button class="primary-btn" onclick="submitCorrection(${r.id})">发送纠正给学生</button>
+  <button class="ghost-btn" onclick="S.recordId=${r.id};go('correctionChain')">查看纠正链（${corrections.filter(x=>x.record===r.id).length} 轮）</button>
+ </div>`;
+}
+function submitCorrection(rid){
+ const t=document.getElementById('pronText')?.value.trim()||'请跟着老师的纠正再读一遍。';
+ const round=corrections.filter(x=>x.record===rid).length+1;
+ corrections.push({id:Date.now(),record:rid,student:'李小明',task:2,teacher:'王老师',round,audio:'0:20',text:t,time:'17:30',read:false});
+ const r=checkinRecords.find(x=>x.id===rid);if(r)r.status='已纠正';
+ toast('纠正已发送，学生将收到提醒');
+}
+function tCorrectionChain(){
+ const rid=S.recordId||2;
+ const chain=corrections.filter(x=>x.record===rid);
+ return `<div class="pg">
+  <div class="detail-head"><div class="mc-h"><span class="sub-tag s">纠正链</span><span class="due">共 ${chain.length+1} 段</span></div><div class="dh-title">李小明 · 读课文发音</div><div class="dh-info">12月3日 · 每日读课文打卡</div></div>
+  ${[`<div class="review-card"><div class="rc-top"><span class="avatar">1</span><div><div style="font-size:12.5px;font-weight:600">学生原声 · 第 1 轮</div><div style="font-size:10px;color:var(--ink3);margin-top:2px">07:55 · 0:48</div></div></div><div class="rc-body">原始朗读录音</div></div>`].concat(chain.map(c=>`<div class="review-card" style="border-color:#E8C9F5;background:#FDFAFE"><div class="rc-top"><span class="avatar" style="background:#F6EBFC;color:#8B3FC7">${c.round+1}</span><div><div style="font-size:12.5px;font-weight:600">${c.teacher}纠正 · 第 ${c.round} 轮</div><div style="font-size:10px;color:var(--ink3);margin-top:2px">${c.time} · 纠正语音 ${c.audio}</div></div></div><div class="rc-body" style="color:#8B3FC7">${c.text}</div></div>`)).join('')}
+  <div class="notice" style="margin-top:10px">学生的重录会作为新记录追加到链尾，轮次递增；每一段都可回听对比。</div>
+ </div>`;
+}
+
+/* ---- 打卡模块：学生端 ---- */
+function sCheckin(){
+ return `<div class="pg">
+  <div class="hero-m" style="background:linear-gradient(125deg,#FF9F43,#FFC078)">
+   <div class="hm-top"><span>每日打卡 · 12月3日</span><span>${I('bell',18)}</span></div>
+   <div class="hm-name">今天还没打卡哦</div><div class="hm-sub">李小明 · 三年级(2)班</div>
+   <div class="hm-stats"><div><b>2</b><span>今日待打</span></div><div><b>6</b><span>连续天数</span></div><div><b>18</b><span>本月打卡</span></div></div>
+  </div>
+  <div class="sec-t">今日打卡任务</div>
+  ${checkinTasks.slice(0,2).map(x=>{const mine=checkinRecords.find(r=>r.task===x.id&&r.date==='12月3日');return `<div class="m-card" onclick="S.checkinId=${x.id};go('checkinDetail')">
+   <div class="mc-h"><span class="sub-tag s">${x.type}</span><span class="due">${x.cycle}</span></div>
+   <div class="mc-title">${x.title}</div>
+   <div style="font-size:11px;color:var(--ink3);line-height:1.6;margin-bottom:8px">${x.require}</div>
+   <div class="mc-meta"><span>提交形式：${x.submit}</span><span class="state ${mine?'done':'wait'}">${mine?'今日已打卡':'待打卡'}</span></div>
+  </div>`;}).join('')}
+  <div class="sec-t">我的打卡记录 <span class="more" onclick="go('checkinRecord')">查看全部 ${I('right',12)}</span></div>
+  ${checkinRecords.slice(0,3).map(r=>`<div class="stu-row" onclick="go('checkinRecord')"><span class="avatar g">${r.date.slice(-2)}</span><div><div class="nm">${checkinTasks.find(t=>t.id===r.task)?.title||'打卡'}</div><div class="sb">${r.date} ${r.time} · ${r.media}</div></div><div class="rt"><span class="state ${r.status==='已打卡'?'done':'wait'}">${r.status}</span></div></div>`).join('')}
+ </div>`;
+}
+function sCheckinDetail(){
+ const x=checkinTasks.find(t=>t.id===S.checkinId)||checkinTasks[0];
+ const mine=checkinRecords.find(r=>r.task===x.id&&r.date==='12月3日');
+ return `<div class="pg">
+  <div class="detail-head">
+   <div class="mc-h"><span class="sub-tag s">${x.type}</span><span class="due">${x.cycle}</span></div>
+   <div class="dh-title">${x.title}</div>
+   <div class="dh-info">提交形式：${x.submit}<br>连续打卡：${x.streak} 天</div>
+   <div class="req-box">${x.require}</div>
+  </div>
+  ${mine?`<div class="m-card" style="border-color:var(--green)">
+   <div class="mc-h"><span class="state done">今日已打卡</span><span class="due">${mine.time}</span></div>
+   <div style="font-size:11.5px;color:var(--ink2);line-height:1.7">${mine.media}${mine.text?' · '+mine.text:''}</div>
+   <div style="font-size:11px;color:#0B8F67;background:var(--green-soft);padding:9px;border-radius:8px;margin-top:10px">已连续打卡 ${mine.streak} 天，继续保持！</div>
+  </div>
+  ${corrections.filter(c=>c.record===mine.id&&!c.read).length?`<div class="m-card" style="border-color:#E8C9F5;background:#FDFAFE" onclick="S.recordId=${mine.id};go('correctionChain')"><div class="mc-h"><span class="sub-tag" style="background:#F6EBFC;color:#8B3FC7">老师纠正发音</span><span class="due">${corrections.filter(c=>c.record===mine.id).length} 轮</span></div><div style="font-size:11.5px;color:#8B3FC7;line-height:1.6;margin:6px 0">${corrections.filter(c=>c.record===mine.id).slice(-1)[0].text}</div><div class="mc-meta"><span style="color:#8B3FC7">点击查看纠正链并重录 →</span></div></div>`:''}
+  <button class="ghost-btn" onclick="go('checkinRecord')">查看历史打卡记录</button>
+ `:`<div class="form-group"><label>上传打卡${x.submit.includes('语音')?'录音':'图片'}（最多 3 个）</label><div style="display:flex;gap:8px">
+   ${[0,1].map(i=>`<div class="upload ${checkinDraft.imgs>i?'filled':''}" onclick="checkinDraft.imgs=Math.min(3,checkinDraft.imgs+1);render()">${I(checkinDraft.imgs>i?'check':x.submit.includes('语音')?'camera':'camera',20,checkinDraft.imgs>i?'#4F7CFF':'#98A2B3')}<span>${checkinDraft.imgs>i?'已上传':x.submit.includes('语音')?'录音':'添加图片'}</span></div>`).join('')}
+  </div></div>
+  <div class="form-group"><label>说明（选填）</label><textarea id="ckText" placeholder="例如：今天听写错了 1 个字，已订正">${checkinDraft.text||''}</textarea></div>
+  <button class="primary-btn" onclick="submitCheckin(${x.id})">提交今日打卡</button>`}
+  <div class="notice" style="margin-top:12px">同一任务每天限打卡一次；漏打可在次日补卡，补卡会单独标记。</div>
+ </div>`;
+}
+function submitCheckin(id){
+ if(checkinDraft.imgs===0){toast('请先上传打卡图片或录音');return;}
+ const x=checkinTasks.find(t=>t.id===id);
+ const last=checkinRecords.filter(r=>r.task===id&&r.name==='李小明').sort((a,b)=>a.id-b.id).pop();
+ checkinRecords.unshift({id:Date.now(),task:id,name:'李小明',date:'12月3日',time:'16:33',media:'图片 ×'+checkinDraft.imgs,status:'已打卡',streak:(last?.streak||0)+1,text:document.getElementById('ckText')?.value.trim()||''});
+ x.done++;checkinDraft.imgs=0;checkinDraft.text='';
+ go('checkinRecord');setTimeout(()=>toast('打卡成功，连续天数已更新'),260);
+}
+function sCheckinRecord(){
+ return `<div class="pg">
+  <div class="m-card"><div class="big-num" style="padding:6px 0"><b style="color:var(--green)">6</b><span>当前连续打卡天数</span></div><div style="display:flex;gap:5px;justify-content:center;margin-top:4px">${['一','二','三','四','五','六','日'].map((d,i)=>`<div style="width:30px;height:30px;border-radius:8px;background:${i<5?'var(--green-soft)':'#F1F3F7'};color:${i<5?'#0B8F67':'#B9C0CB'};font-size:10px;display:flex;align-items:center;justify-content:center">${d}</div>`).join('')}</div></div>
+  <div class="sec-t">打卡明细</div>
+  ${checkinRecords.map(r=>{const cs=corrections.filter(c=>c.record===r.id);return `<div class="m-card">
+   <div class="mc-h"><span class="sub-tag s">${checkinTasks.find(t=>t.id===r.task)?.type||'打卡'}</span><span class="due">${r.date} ${r.time} · 第 ${r.round||1} 轮</span></div>
+   <div style="font-size:12px;color:var(--ink2);line-height:1.6">${r.media}${r.text?' · '+r.text:''}</div>
+   ${cs.length?`<div style="font-size:11px;color:#8B3FC7;background:#FDFAFE;border:1px solid #E8C9F5;padding:8px;border-radius:7px;margin-top:8px">老师纠正（${cs.length} 轮）：${cs[cs.length-1].text}</div>`:''}
+   <div class="mc-meta" style="margin-top:8px"><span>连续 ${r.streak} 天</span><div style="display:flex;gap:6px;align-items:center">${cs.length?`<button class="mini-btn" onclick="S.recordId=${r.id};go('correctionChain')">回听纠正链</button><button class="mini-btn fill" onclick="S.recordId=${r.id};S.reRecord=true;go('reRecord')">重新录制</button>`:''}<span class="state ${r.status==='已打卡'||r.status==='已纠正'?'done':'wait'}">${r.status}</span></div></div>
+  </div>`;}).join('')}
+ </div>`;
+}
+function sReRecord(){
+ const r=checkinRecords.find(x=>x.id===S.recordId)||checkinRecords[1];
+ const cs=corrections.filter(c=>c.record===r.id);
+ return `<div class="pg">
+  <div class="detail-head"><div class="mc-h"><span class="sub-tag" style="background:#F6EBFC;color:#8B3FC7">发音纠正</span><span class="due">第 ${(r.round||1)+1} 轮</span></div><div class="dh-title">重新录制发音</div><div class="dh-info">任务：每日读课文打卡<br>老师已纠正 ${cs.length} 轮</div></div>
+  ${cs.length?`<div class="notice" style="background:#F6EBFC;color:#8B3FC7">老师最新提示：${cs[cs.length-1].text}</div>`:''}
+  <div class="form-group"><label>录制新的朗读发音</label><div class="upload" style="width:100%;height:70px;flex-direction:row;gap:9px" onclick="S.rrAudio=true;render()">${I('camera',20,S.rrAudio?'#10B981':'#4F7CFF')}<span style="font-size:11.5px;color:${S.rrAudio?'#0B8F67':'#4F7CFF'}">${S.rrAudio?'已录制 0:52 · 点击重录':'点击录制朗读'}</span></div></div>
+  <div class="form-group"><label>给老师的话（选填）</label><textarea id="rrText" placeholder="例如：这次注意了声调"></textarea></div>
+  <button class="primary-btn" onclick="submitReRecord(${r.id})">提交重录</button>
+  <div class="notice" style="margin-top:12px">重录会作为新记录追加到纠正链，原记录保留可回听对比。</div>
+ </div>`;
+}
+function submitReRecord(id){
+ if(!S.rrAudio){toast('请先录制朗读');return;}
+ const r=checkinRecords.find(x=>x.id===id);
+ checkinRecords.unshift({id:Date.now(),task:r.task,name:'李小明',date:'12月3日',time:'17:35',media:'语音 0:52',status:'已打卡',streak:r.streak,text:document.getElementById('rrText')?.value.trim()||'',round:(r.round||1)+1,parent:id});
+ corrections.forEach(c=>{if(c.record===id)c.read=true;});
+ S.rrAudio=false;go('checkinRecord');setTimeout(()=>toast('重录已提交，纠正链已更新'),260);
+}
+
+/* ---- 管理员端 ---- */
+function aHome(){
+ const classes=[['三年级(2)班','王老师 · 2 名助教',37],['三年级(1)班','李老师 · 1 名助教',35],['四年级(1)班','张老师 · 2 名助教',42]];
+ return `<div class="pg">
+  <div class="hero-m" style="background:linear-gradient(125deg,#8B5CF6,#B39DFF)">
+   <div class="hm-top"><span>教务总览</span><span>${I('bell',18)}</span></div>
+   <div class="hm-name">管理员工作台</div><div class="hm-sub">阳光小学 · 系统管理</div>
+   <div class="hm-stats"><div><b>6</b><span>班级</span></div><div><b>12</b><span>老师</span></div><div><b>8</b><span>助教</span></div></div>
+   <div class="quick">
+    <div onclick="go('classes')">${I('users',19)}班级管理</div>
+    <div onclick="go('users')">${I('user',19)}用户管理</div>
+    <div onclick="toast('数据总览：原型暂未展开')">${I('chart',19)}数据总览</div>
+    <div onclick="toast('系统设置：原型暂未展开')">${I('book',19)}系统设置</div>
+   </div>
+  </div>
+  <div class="sec-t">班级列表 <span class="more" onclick="go('classes')">查看全部 ${I('right',12)}</span></div>
+  ${classes.map(([n,s,c])=>`<div class="m-card" onclick="go('classes')"><div class="mc-title" style="margin-bottom:6px">${n}</div><div class="mc-meta"><span>${s}</span><span>${c} 名学生</span></div></div>`).join('')}
+ </div>`;
+}
+function aClasses(){
+ const classes=[['三年级(2)班','三年级','王老师','2 名助教',37],['三年级(1)班','三年级','李老师','1 名助教',35],['四年级(1)班','四年级','张老师','2 名助教',42],['二年级(1)班','二年级','陈老师','1 名助教',31]];
+ return `<div class="pg">
+  <div class="seg"><button class="on">全部班级 (6)</button><button onclick="toast('筛选：按年级（原型暂未展开）')">按年级</button></div>
+  ${classes.map(([n,g,t,a,c])=>`<div class="m-card" onclick="toast('${n}详情：原型暂未展开')"><div class="mc-title" style="margin-bottom:8px">${n}</div><div class="mc-meta"><span>${g} · 班主任 ${t}</span><span>${a} · ${c} 名学生</span></div></div>`).join('')}
+  <button class="primary-btn" style="margin-top:8px" onclick="toast('新建班级：原型暂未展开')">+ 新建班级</button>
+ </div>`;
+}
+function aUsers(){
+ const list=[['王老师','老师','三年级(2)班'],['李老师','老师','三年级(1)班'],['刘助教','助教','三年级(2)班'],['陈助教','助教','三年级(1)班'],['李小明','学生','三年级(2)班']];
+ return `<div class="pg">
+  <div class="seg"><button class="on">全部用户</button><button onclick="toast('筛选：老师')">老师</button><button onclick="toast('筛选：助教')">助教</button><button onclick="toast('筛选：学生')">学生</button></div>
+  ${list.map(([n,r,c])=>`<div class="stu-row"><span class="avatar ${r==='学生'?'o':r==='助教'?'g':''}">${n[0]}</span><div><div class="nm">${n}</div><div class="sb">${c}</div></div><div class="rt"><span class="state ${r==='学生'?'gray':'done'}">${r}</span></div></div>`).join('')}
+  <button class="primary-btn" style="margin-top:8px" onclick="toast('新增用户：原型暂未展开')">+ 新增用户</button>
+ </div>`;
+}
+function aMine(){
+ return `<div class="pg"><div class="m-card" style="text-align:center;padding:26px"><span class="avatar" style="width:58px;height:58px;font-size:18px;margin:0 auto;background:#F3EBFF;color:#7C3AED">管</span><div style="font-size:15px;font-weight:600;margin-top:12px">管理员</div><div style="font-size:11px;color:var(--ink3);margin-top:5px">阳光小学 · 教务账号</div></div>
+ ${[['班级管理','users'],['用户管理','user'],['角色权限','bell'],['系统设置','book']].map(([n,ic])=>`<div class="m-card" style="display:flex;align-items:center;gap:10px;padding:14px" onclick="toast('${n}：原型暂未展开')">${I(ic,17,'#7C3AED')}<span style="font-size:12.5px">${n}</span><span style="margin-left:auto">${I('right',14,'#C6CDD8')}</span></div>`).join('')}</div>`;
+}
+
+/* ---- 助教端 ---- */
+function asHome(){
+ const pend=subs.filter(s=>s.status==='待批改').length;
+ return `<div class="pg">
+  <div class="hero-m" style="background:linear-gradient(125deg,#10B981,#5ED4B0)">
+   <div class="hm-top"><span>星期三 · 12月3日</span><span>${I('bell',18)}</span></div>
+   <div class="hm-name">刘助教，你好</div><div class="hm-sub">三年级(2)班 · 协助批改</div>
+   <div class="hm-stats"><div><b>3</b><span>班级作业</span></div><div><b>${pend}</b><span>待批改</span></div><div><b>76%</b><span>完成率</span></div></div>
+  </div>
+  <div class="notice" style="margin-top:14px">助教可查看进度并协助批改；发布作业需老师确认后生效。</div>
+  <div class="sec-t">作业列表 <span class="more" onclick="go('list')">查看全部 ${I('right',12)}</span></div>
+  ${hw.filter(x=>!x.closed).map(hwCard).join('')}
+ </div>`;
+}
+function asMine(){
+ return `<div class="pg"><div class="m-card" style="text-align:center;padding:26px"><span class="avatar g" style="width:58px;height:58px;font-size:18px;margin:0 auto">刘</span><div style="font-size:15px;font-weight:600;margin-top:12px">刘助教</div><div style="font-size:11px;color:var(--ink3);margin-top:5px">三年级(2)班 · 助教</div></div>
+ <div class="notice" style="background:var(--green-soft);color:#0B8F67">权限范围：协助批改、查看进度与统计。不可管理班级成员与用户账号。</div>
+ ${[['消息通知','bell'],['使用帮助','book'],['设置','user']].map(([n,ic])=>`<div class="m-card" style="display:flex;align-items:center;gap:10px;padding:14px" onclick="toast('${n}：原型暂未展开')">${I(ic,17,'#0B8F67')}<span style="font-size:12.5px">${n}</span><span style="margin-left:auto">${I('right',14,'#C6CDD8')}</span></div>`).join('')}</div>`;
+}
+
+/* ---- 学生端（家长以学生账号登录） ---- */
+function sHome(){return pHome().replace('李小明的作业','我的作业').replace('三年级(2)班 · 家长端','三年级(2)班 · 学生账号').replace('请督促孩子按时完成','请按时完成');}
+function sList(){return pList();}
+function sDetail(){return pDetail();}
+function sRecords(){return pRecords();}
+function sMine(){return pMine().replace('家长账号','学生账号').replace('孩子信息','我的资料');}
+
+/* ---------------- 页面说明 ---------------- */
+function renderNote(){
+ const notes={
+  admin:{
+   home:['首页 · 管理员工作台','全校数据与高频管理入口','1. 顶部聚合班级、老师、助教数量。','2. 四个快捷入口覆盖管理核心动作。','3. 班级列表可直接进入班级管理。'],
+   classes:['班级管理','班级建档与人员分配','1. 班级卡片展示年级、班主任、助教数与学生数。','2. 新建班级为 P0 功能，老师/助教分配在班级详情中完成。'],
+   users:['用户管理','四类角色的账号治理','1. 列表按角色区分，用不同颜色头像区分身份。','2. 新增、禁用、角色变更为本页核心操作。'],
+   mine:['我的 · 管理员','账号与系统入口','原型保留入口占位，不展开具体功能。']
+  },
+  teacher:{
+   home:['首页 · 老师工作台','信息聚合与快捷入口','1. 顶部聚合今日作业、待批改、完成率三项核心数据，一屏掌握班级状态。','2. 四个快捷入口覆盖最高频操作，发布作业为首要动作。','3. 进行中作业卡片直接展示提交进度，点击卡片进入详情。','4. 橙色＝需要你处理，绿色＝已完成。'],
+   list:['作业管理','按状态筛选与发起新任务','1. 进行中 / 已结束分段筛选，默认展示进行中。','2. 每张卡片含科目标签、截止时间、提交进度条。','3. 底部固定「发布新作业」主按钮，符合单手操作习惯。'],
+   publish:['发布作业','最小化填写成本','1. 科目使用标签点选，避免键盘输入。','2. 提交形式多选，决定学生端展示的上传控件。','3. 发布前明确提示将通知 37 位学生，降低误发风险。','4. 发布成功后自动回到列表并 toast 反馈。'],
+   detail:['作业详情','进度 + 提交列表一体化','1. 顶部展示作业要求与班级整体进度。','2. 学生提交列表按提交时间排序，待批改置顶更合理（待确认）。','3. 每份提交显示图片数、文字说明与现有评语，批改按钮状态随批改结果变化。'],
+   review:['批改作业','单份提交的评价操作','1. 图片区域支持放大查看（原型以占位表示）。','2. 等级三选一，选中态用绿色/橙色区分正向与待改进。','3. 评语可自由输入，提交后同步更新学生端状态并发订阅消息。'],
+   stats:['完成情况','班级维度的数据概览','1. 平均完成率作为大数字突出展示。','2. 学生列表区分「全部完成」与「有未完成」，便于快速定位需关注学生。','3. 点击学生查看逐项记录为 P2 功能，首期不展开。'],
+   checkin:['打卡管理','多类型打卡任务的聚合视图','1. 绿色系区分打卡与作业，避免混淆。','2. 每张卡片展示打卡类型、周期、今日完成率与连续天数。','3. 新建任务入口常驻，创建后学生当天可见。','4. 连续天数由系统统计，老师无需手动维护。'],
+   checkinDetail:['打卡详情','按任务查看每日学生记录','1. 大数字突出今日打卡率。','2. 学生列表显示打卡时间与连续天数，未打卡者橙色标记便于催办。','3. 点击「记录」查看单人历史明细（P1）。'],
+   checkinCreate:['新建打卡任务','把「听写/读课文」抽象为可配置任务','1. 类型预设 + 自定义，提交形式与周期分开配置。','2. 语音形式适配读课文，图片形式适配听写与口算。','3. 创建后立即生效，学生端当天可见。'],
+   weeklyStats:['每周打卡统计','按周聚合的班级打卡次数','1. 本周总人次、人均次数、日均打卡率三项核心指标。','2. 柱状图展示周一到周日的人次趋势。','3. 每人打卡次数排行，一眼看出谁需要督促。','4. 统计口径含补卡与重录，按 checkin_date 聚合。'],
+   correctPron:['纠正发音','老师的发音纠正操作','1. 保留学生原声可回听，老师录纠正发音或写文字提示。','2. 纠正关联到原记录，可多轮追加。','3. 发送后学生端收到提醒并显示纠正卡片。'],
+   correctionChain:['纠正链','原始 → 纠正 → 重录的完整留痕','1. 按时间串联原声与每轮纠正，可逐段回听对比。','2. 轮次编号清晰，便于 tracking 进步过程。'],
+   mine:['我的 · 老师','账号与设置入口','原型保留入口占位，不展开具体功能。']
+  },
+  assistant:{
+   home:['首页 · 助教视角','聚焦批改与进度，明确权限边界','1. 绿色系与主色区分角色，强调协助属性。','2. 明确提示发布需老师确认，避免越权预期。','3. 快捷入口不含发布作业，只保留批改相关动作。'],
+   list:['作业管理','可查看可批改，不可直接发布','1. 沿用老师端作业卡片，信息结构一致。','2. 底部不出现发布按钮，改为权限说明文案。'],
+   detail:['作业详情','与老师端一致的信息视图','1. 展示整体进度与学生提交列表。','2. 可对每份提交执行批改，与老师批改结果共用同一张表。'],
+   review:['批改作业','助教的核心贡献路径','1. 评价操作与老师端完全相同。','2. graded_by 字段记录批改人，便于区分老师与助教的评价。'],
+   stats:['完成情况','只读的班级统计','1. 助教可查看完成率与学生列表，辅助老师跟进。'],
+   checkin:['打卡核对','只读的打卡视图','1. 沿用老师端打卡卡片，但不提供新建任务入口。','2. 助教可核对记录，不可修改任务定义。'],
+   checkinDetail:['打卡详情','与学生记录保持同构','1. 助教查看今日打卡率与学生明细，协助老师催办。','2. 语音打卡同样可纠正发音，写入 corrector_id 区分老师/助教。'],
+   weeklyStats:['每周打卡统计','只读的周维度数据','1. 助教可查看班级人次趋势与每人次数排行。'],
+   correctPron:['纠正发音','助教也能纠正发音','1. 与学生纠正流程一致，corrector_id 记录是谁纠正的。'],
+   correctionChain:['纠正链','可追溯的纠正历史','1. 按轮次展示学生原声与每次纠正，便于接力。'],
+   mine:['我的 · 助教','权限范围透明化','1. 明确列出可做与不可做的操作，减少权限争议。']
+  },
+  student:{
+   home:['首页 · 学生视角','待办优先的任务视图','1. 橙色系提示待提交任务，与老师端形成视觉区分。','2. 家长以学生账号登录，看到的界面与功能完全一致。','3. 最近反馈区展示老师或助教评语，让批改结果被看见。'],
+   list:['作业列表','全部作业一站式查看','1. 每张卡片直接显示提交状态，无需进入详情即可判断。','2. 已结束作业仍可查看历史提交记录。'],
+   detail:['作业详情与提交','拍照上传的核心路径','1. 未提交时展示上传区 + 说明输入框，步骤简单。','2. 上传数量限制 3 张，控件即时反馈已上传状态。','3. 已提交后切换为状态卡片，评语以绿色区块突出。','4. 明确说明截止时间后可补交，降低焦虑。'],
+   records:['提交记录','历史提交与反馈归档','1. 按时间倒序展示全部提交记录。','2. 已批改记录附带等级与评语，点击可回到作业详情。'],
+   checkin:['每日打卡','高频日常任务的入口','1. 橙色系顶部突出今日待打数量与连续天数。','2. 任务卡片直接显示提交形式与今日状态。','3. 打卡记录区展示最近几天明细，可进入完整记录页。'],
+   checkinDetail:['打卡详情与提交','按任务提交今日记录','1. 未打卡时根据任务类型显示图片或语音上传控件。','2. 已打卡后切换为状态卡片，突出连续天数作为激励。','3. 同任务每天限一次，漏打可补卡并单独标记。'],
+   checkinRecord:['打卡记录','按人归档的历史明细','1. 连续天数大字 + 一周日历提供正向激励。','2. 明细按日期倒序列出每次打卡的时间、形式与文字说明。','3. 有老师纠正的记录显示紫色提示，可「回听纠正链」或「重新录制」。'],
+   correctionChain:['纠正链','学生视角的纠正历史','1. 可听老师每轮纠正，对比自己的原声。','2. 是重录的入口，点击「重新录制」进入录音页。'],
+   reRecord:['重新录制发音','学生的改进路径','1. 展示老师最新提示作为重录指引。','2. 重录作为新记录追加到链尾，原记录不覆盖。','3. 轮次递增，形成可见的进步轨迹。'],
+   mine:['我的 · 学生','学习信息与统计','展示累计提交数作为正向激励，其余入口保留占位。']
+  }
+ }[S.role][S.page]||['页面说明','—'];
+ document.getElementById('protoNote').innerHTML=`
+  <div class="pn-tag">CURRENT SCREEN · ${ROLE_NAME[S.role]}</div>
+  <h3>${notes[0]}</h3><div class="pn-sub">${notes[1]}</div>
+  <div class="pn-block"><h4>设计意图与交互点</h4><ul>${notes.slice(2).map(n=>`<li>${n}</li>`).join('')}</ul></div>
+  <div class="pn-block"><h4>审查关注点</h4><ul>
+   <li><b>信息层级</b>：首屏是否一眼看到最重要的信息？</li>
+   <li><b>操作路径</b>：核心任务是否在 3 次点击内完成？</li>
+   <li><b>状态反馈</b>：每一步操作是否有明确反馈？</li>
+  </ul></div>`;
+}
+
+/* ---------------- 角色切换 ---------------- */
+function switchRole(r){
+ S.role=r;S.page='home';S.tab='home';S.detail=null;S.reviewId=null;S.checkinId=null;S.toast='';
+ ['admin','teacher','assistant','student'].forEach(k=>{
+  const el=document.getElementById('role'+k[0].toUpperCase()+k.slice(1));
+  if(el)el.classList.toggle('on',r===k);
+ });
+ render();
+}
+
+/* ---------------- 数据库表结构 ---------------- */
+const DB={
+ users:{label:'users 用户表',desc:'四类角色统一存储，role 字段区分身份；status 实现软删除，不物理删除账号。',rows:[
+  ['id','BIGINT','PK，主键','pk'],['openid','VARCHAR(64)','UNIQUE，微信登录凭证',''],['unionid','VARCHAR(64)','跨应用统一标识（可选）',''],
+  ['name','VARCHAR(50)','真实姓名',''],['avatar','VARCHAR(255)','头像 URL',''],['phone','VARCHAR(20)','手机号',''],
+  ['role','ENUM','admin / teacher / assistant / student',''],['status','TINYINT','1 启用，0 禁用',''],
+  ['created_at','DATETIME','创建时间',''],['updated_at','DATETIME','更新时间','']
+ ]},
+ classes:{label:'classes 班级表',desc:'班级档案；head_teacher_id 外键指向班主任账号。',rows:[
+  ['id','BIGINT','PK，主键','pk'],['name','VARCHAR(100)','班级名称，如「三年级(2)班」',''],['grade','VARCHAR(20)','年级',''],
+  ['term','VARCHAR(20)','学期，如「2026-2027 上」',''],['head_teacher_id','BIGINT','FK → users.id，班主任','fk'],
+  ['status','TINYINT','1 正常，0 归档',''],['created_at','DATETIME','创建时间','']
+ ]},
+ class_members:{label:'class_members 班级成员表',desc:'用户与班级的多对多中间表；role_in_class 区分该用户在班级内的身份，一个老师可跨班任职。',rows:[
+  ['id','BIGINT','PK，主键','pk'],['class_id','BIGINT','FK → classes.id','fk'],['user_id','BIGINT','FK → users.id','fk'],
+  ['role_in_class','ENUM','teacher / assistant / student（班级内身份）',''],['student_no','VARCHAR(20)','学号（仅学生有值）',''],
+  ['joined_at','DATETIME','加入时间','']
+ ]},
+ students:{label:'students 学生档案表',desc:'与用户账号一对一；家长不作为独立角色，parent_openids 以 JSON 数组支持多个家长共用同一个学生账号。',rows:[
+  ['id','BIGINT','PK，主键','pk'],['user_id','BIGINT','FK UNIQUE → users.id，1:1','fk'],['class_id','BIGINT','FK → classes.id','fk'],
+  ['student_no','VARCHAR(20)','学号',''],['parent_name','VARCHAR(50)','主家长姓名',''],
+  ['parent_phone','VARCHAR(20)','主家长手机号',''],['parent_openids','JSON','家长微信 openid 列表（支持多个）',''],
+  ['created_at','DATETIME','创建时间','']
+ ]},
+ homework:{label:'homework 作业表',desc:'作业主表；need_confirm 控制助教发布是否需老师确认，status 区分草稿/进行中/已结束。',rows:[
+  ['id','BIGINT','PK，主键','pk'],['class_id','BIGINT','FK → classes.id','fk'],['creator_id','BIGINT','FK → users.id，发布人','fk'],
+  ['subject','VARCHAR(20)','科目',''],['title','VARCHAR(200)','作业标题',''],['content','TEXT','作业内容与要求',''],
+  ['deadline','DATETIME','截止时间',''],['submit_types','JSON','提交形式：image / text / audio',''],
+  ['status','ENUM','draft / active / closed',''],['need_confirm','TINYINT','助教发布是否需老师确认（1 是）',''],
+  ['created_at','DATETIME','创建时间',''],['updated_at','DATETIME','更新时间','']
+ ]},
+ homework_submissions:{label:'homework_submissions 作业提交表',desc:'提交与批改结果同表；graded_by 记录批改人，区分老师与助教的评价；联合唯一索引防止重复提交。',rows:[
+  ['id','BIGINT','PK，主键','pk'],['homework_id','BIGINT','FK → homework.id','fk'],['student_id','BIGINT','FK → students.id','fk'],
+  ['images','JSON','图片 URL 数组（最多 3 张）',''],['text','TEXT','文字说明',''],['is_late','TINYINT','是否截止后补交',''],
+  ['status','ENUM','pending / graded',''],['grade','ENUM','excellent / good / needs_improvement',''],
+  ['comment','VARCHAR(500)','老师或助教评语',''],['graded_by','BIGINT','FK → users.id，批改人','fk'],
+  ['submitted_at','DATETIME','提交时间',''],['graded_at','DATETIME','批改时间','']
+ ]},
+ checkin_tasks:{label:'checkin_tasks 打卡任务表',desc:'挂在班级下，定义「怎么打」：听写打卡、每日读课文打卡、口算打卡等类型，可设每日循环或指定日期。cycle=daily 时学生每天打一次。',rows:[
+  ['id','BIGINT','PK，主键','pk'],['class_id','BIGINT','FK → classes.id','fk'],['creator_id','BIGINT','FK → users.id，创建老师','fk'],
+  ['type','VARCHAR(30)','打卡类型：dictation 听写 / reading 读课文 / oral 口算 / custom 自定义',''],['type_name','VARCHAR(50)','自定义类型显示名（如「每日读课文」）',''],
+  ['title','VARCHAR(100)','打卡任务名称',''],['requirement','TEXT','打卡要求说明',''],
+  ['submit_type','ENUM','image / audio / both（听写常用图片，读课文常用语音）',''],
+  ['cycle','ENUM','daily 每日 / custom_days 指定星期 / once 单次',''],
+  ['custom_days','JSON','指定星期几，如 [1,3,5]（cycle=custom_days 时有效）',''],
+  ['start_date','DATE','生效开始日期',''],['end_date','DATE','生效结束日期（可空表示长期）',''],
+  ['status','TINYINT','1 启用，0 停用',''],
+  ['created_at','DATETIME','创建时间','']
+ ]},
+ checkin_records:{label:'checkin_records 打卡记录表',desc:'保存「谁在哪天打了什么」。同任务同学生同日期唯一，防重复打卡；连续天数由按日期排序的记录实时计算，不冗余存储。发音重录为独立记录，通过 parent_record_id 自关联原记录形成纠正链。',rows:[
+  ['id','BIGINT','PK，主键','pk'],['task_id','BIGINT','FK → checkin_tasks.id','fk'],['student_id','BIGINT','FK → students.id','fk'],
+  ['checkin_date','DATE','打卡日期（周统计按此字段聚合）',''],
+  ['images','JSON','图片 URL 数组（听写打卡）',''],['audio','VARCHAR(255)','语音文件 URL（读课文打卡）',''],
+  ['text','VARCHAR(500)','文字说明（选填）',''],['is_makeup','TINYINT','是否补卡',''],
+  ['parent_record_id','BIGINT','自关联 → checkin_records.id，重录指向原记录；原始记录为 NULL','fk'],
+  ['round','TINYINT','纠正轮次：1 原始，2 第一次重录，3 第二次重录…',''],
+  ['status','ENUM','submitted / confirmed / corrected（已被老师纠正）',''],
+  ['confirmed_by','BIGINT','FK → users.id，确认人','fk'],
+  ['created_at','DATETIME','提交时间','']
+ ]},
+ pronunciation_corrections:{label:'pronunciation_corrections 发音纠正表',desc:'老师针对某条读课文打卡录纠正发音或写文字提示；一条打卡可有多轮纠正。学生重录后 round 递增，纠正链由「原记录 → 纠正 → 重录记录」串联，可逐轮回听对比。',rows:[
+  ['id','BIGINT','PK，主键','pk'],['record_id','BIGINT','FK → checkin_records.id，被纠正的打卡记录','fk'],
+  ['corrector_id','BIGINT','FK → users.id，老师或助教','fk'],
+  ['audio','VARCHAR(255)','老师纠正发音的语音 URL',''],['text','VARCHAR(500)','文字提示（如「第三个字声调是二声」）',''],
+  ['round','TINYINT','对应第几轮纠正（1 起）',''],['is_read','TINYINT','学生是否已查看（0 未读 1 已读）',''],
+  ['created_at','DATETIME','纠正时间','']
+ ]},
+ notifications:{label:'notifications 消息通知表',desc:'新作业、截止提醒、批改完成三类订阅消息的记录与已读状态。',rows:[
+  ['id','BIGINT','PK，主键','pk'],['user_id','BIGINT','FK → users.id，接收人','fk'],
+  ['type','ENUM','new_homework / deadline / graded',''],['title','VARCHAR(100)','消息标题',''],
+  ['content','VARCHAR(500)','消息内容',''],['related_id','BIGINT','关联的作业或提交 ID',''],
+  ['is_read','TINYINT','0 未读，1 已读',''],['created_at','DATETIME','创建时间','']
+ ]}
+};
+let dbCurrent='users';
+function renderDb(){
+ document.getElementById('dbTabs').innerHTML=Object.keys(DB).map(k=>`<button class="${dbCurrent===k?'on':''}" onclick="dbCurrent='${k}';renderDb()">${k}</button>`).join('');
+ const t=DB[dbCurrent];
+ document.getElementById('dbTableBox').innerHTML=`<div class="card" style="padding:0;overflow:hidden"><table class="db-table"><thead><tr><th style="width:26%">字段</th><th style="width:20%">类型</th><th>说明</th></tr></thead><tbody>${t.rows.map(r=>`<tr><td><code class="${r[3]}">${r[0]}</code> ${r[3]==='pk'?'<span style="font-size:9px;color:#D97816;font-weight:600">PK</span>':''}</td><td style="font-family:monospace;font-size:11px">${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div><div class="db-note"><b>${t.label}</b>：${t.desc}</div>`;
+}
+renderDb();
+
+/* ---------------- 侧栏导航高亮 ---------------- */
+document.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',()=>{
+ document.querySelectorAll('.nav a').forEach(x=>x.classList.remove('active'));
+ a.classList.add('active');
+}));
+
+render();
+</script>
+</body>
+</html>

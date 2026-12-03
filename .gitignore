@@ -1,0 +1,30 @@
+# macOS
+.DS_Store
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+*.local
+
+# Java / Maven
+server/target/
+*.log
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Runtime
+*.pid
+*.pid.lock

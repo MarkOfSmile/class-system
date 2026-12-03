@@ -1,0 +1,13 @@
+<view class="page">
+  <view class="section-title">作业列表</view>
+  <view class="card" wx:for="{{list}}" wx:key="id">
+    <view class="card-head">
+      <text class="tag">{{item.subject}}</text>
+      <text class="muted">{{item.due}}</text>
+    </view>
+    <view class="card-title">{{item.title}}</view>
+    <view class="card-foot">
+      <text class="muted">{{item.status}}</text>
+    </view>
+  </view>
+</view>

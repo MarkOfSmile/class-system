@@ -1,0 +1,15 @@
+.page { box-sizing: border-box; min-height: 100vh; padding: 24rpx; background: #f4f6fa; }
+.hero { box-sizing: border-box; padding: 36rpx; border-radius: 28rpx; background: linear-gradient(135deg, #10B981, #5ED4B0); color: #ffffff; }
+.hero-date { font-size: 22rpx; opacity: 0.9; }
+.hero-title { margin-top: 18rpx; font-size: 40rpx; font-weight: 700; }
+.hero-stats { display: flex; margin-top: 30rpx; padding: 24rpx 0; border-radius: 18rpx; background: rgba(255,255,255,0.18); }
+.stat { flex: 1; text-align: center; border-right: 2rpx solid rgba(255,255,255,0.22); }
+.stat:last-child { border-right: none; }
+.stat-value { font-size: 38rpx; font-weight: 700; }
+.stat-label { margin-top: 6rpx; font-size: 20rpx; opacity: 0.85; }
+.section-title { margin: 36rpx 0 20rpx; font-size: 30rpx; font-weight: 700; color: #1f2937; }
+.rank { display: flex; align-items: center; margin-bottom: 16rpx; padding: 22rpx 24rpx; border: 2rpx solid #e9edf4; border-radius: 18rpx; background: #ffffff; }
+.rank-name { width: 140rpx; font-size: 26rpx; font-weight: 600; }
+.bar { flex: 1; height: 12rpx; border-radius: 12rpx; background: #edf2ff; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 12rpx; background: #4F7CFF; }
+.rank-count { width: 70rpx; text-align: right; font-size: 28rpx; font-weight: 700; color: #4F7CFF; }

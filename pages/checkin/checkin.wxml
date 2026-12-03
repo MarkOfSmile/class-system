@@ -1,0 +1,27 @@
+<view class="page">
+  <view class="section-title">打卡任务</view>
+  <view class="card" wx:for="{{tasks}}" wx:key="id">
+    <view class="card-head">
+      <text class="tag">{{item.type}}</text>
+      <text class="muted">{{item.cycle}}</text>
+    </view>
+    <view class="card-title">{{item.title}}</view>
+    <view class="progress">
+      <view class="progress-bar" style="width:{{item.done * 100 / item.total}}%"></view>
+    </view>
+    <view class="muted">今日 {{item.done}}/{{item.total}} 人已打卡</view>
+  </view>
+
+  <view class="section-title">最近打卡记录</view>
+  <view class="card" wx:for="{{records}}" wx:key="id">
+    <view class="card-head">
+      <text class="tag-green">打卡</text>
+      <text class="muted">{{item.date}}</text>
+    </view>
+    <view class="card-title">{{item.title}}</view>
+    <view class="card-foot">
+      <text class="muted">{{item.media}}</text>
+      <text class="status">{{item.status}}</text>
+    </view>
+  </view>
+</view>

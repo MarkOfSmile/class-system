@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>班级小管家 · 技术实现方案 v1.0</title>
+<style>
+:root{
+  --brand:#4F7CFF; --brand-dark:#3A63E0; --brand-soft:#EDF2FF; --brand-soft2:#DCE7FF;
+  --green:#10B981; --green-soft:#E8F8F2; --purple:#8B5CF6; --purple-soft:#F6EBFC;
+  --orange:#FF9F43; --orange-soft:#FFF3E6;
+  --ink:#1F2937; --ink2:#5B6472; --ink3:#98A2B3;
+  --bg:#F4F6FA; --line:#E9EDF4; --card:#FFFFFF;
+  --code-bg:#1E2430; --code-ink:#E6EDF7;
+  --shadow:0 4px 18px rgba(31,41,55,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+.app{display:flex;min-height:100vh}
+.sidebar{width:238px;flex:0 0 238px;background:#fff;border-right:1px solid var(--line);padding:28px 18px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.logo{display:flex;align-items:center;gap:10px;padding:0 8px 26px}
+.logo-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#5C8BFF,#3A63E0);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 6px 14px rgba(79,124,255,.28)}
+.logo-txt strong{display:block;font-size:15px}
+.logo-txt span{display:block;font-size:11px;color:var(--ink3);margin-top:2px}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;color:var(--ink2);text-decoration:none;font-size:13px;font-weight:500;transition:.18s}
+.nav a:hover{background:var(--bg);color:var(--brand)}
+.nav a.active{background:var(--brand-soft);color:var(--brand);font-weight:600}
+.nav a .num{margin-left:auto;font-size:10.5px;color:var(--ink3);background:var(--bg);padding:2px 7px;border-radius:20px}
+.nav a.active .num{background:#fff;color:var(--brand)}
+.side-foot{margin-top:auto;padding:14px 10px 0;border-top:1px solid var(--line);font-size:11px;color:var(--ink3);line-height:1.8}
+.side-foot b{color:var(--ink2)}
+.content{flex:1;min-width:0;padding:0 42px 90px;max-width:1360px;margin:0 auto;width:100%}
+section{padding-top:48px;scroll-margin-top:20px}
+.sec-head{margin-bottom:24px}
+.sec-head .eyebrow{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--brand)}
+.sec-head h1{font-size:27px;line-height:1.35;margin:8px 0 8px;letter-spacing:-.5px}
+.sec-head h1 span{color:var(--brand)}
+.sec-head p{color:var(--ink2);font-size:13.5px;line-height:1.8;max-width:840px}
+.sec-t{font-size:15px;font-weight:600;margin:26px 0 14px;display:flex;align-items:center;gap:9px}
+.sec-t:before{content:"";width:3px;height:15px;background:var(--brand);border-radius:2px}
+.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:20px 22px;box-shadow:var(--shadow)}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card h3{font-size:14.5px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.card p{font-size:12.5px;color:var(--ink2);line-height:1.8}
+.card ul{margin:10px 0 0 16px;font-size:12.3px;color:var(--ink2);line-height:1.9}
+.tag{display:inline-block;font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:20px;background:var(--brand-soft);color:var(--brand)}
+.tag.g{background:var(--green-soft);color:#0B8F67}
+.tag.p{background:var(--purple-soft);color:#7C3AED}
+.tag.o{background:var(--orange-soft);color:#D97816}
+.note{background:var(--brand-soft);color:#3559B5;font-size:12.3px;line-height:1.85;border-radius:11px;padding:14px 17px;margin-top:16px}
+.note.g{background:var(--green-soft);color:#0B6F51}
+.note.o{background:var(--orange-soft);color:#A65C10}
+.note b{font-weight:700}
+.tbl{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--line);font-size:12.5px}
+.tbl th{background:#FAFBFD;text-align:left;padding:12px 15px;font-size:11px;color:var(--ink3);font-weight:600;border-bottom:1px solid var(--line)}
+.tbl td{padding:11px 15px;border-bottom:1px solid var(--line);color:var(--ink2);line-height:1.65}
+.tbl tr:last-child td{border-bottom:none}
+.tbl td strong{color:var(--ink)}
+.tbl code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11px;color:#3559B5;background:var(--brand-soft);padding:2px 6px;border-radius:4px}
+.arch{background:#fff;border:1px solid var(--line);border-radius:15px;padding:24px;box-shadow:var(--shadow);overflow-x:auto}
+pre{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:17px 19px;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;line-height:1.75;overflow-x:auto;margin-top:12px}
+pre .k{color:#C792EA}pre .s{color:#C3E88D}pre .c{color:#7F89A0}pre .f{color:#82AAFF}pre .t{color:#FFCB6B}
+.tree{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:17px 19px;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;line-height:1.85;overflow-x:auto;margin-top:12px}
+.tree .d{color:#82AAFF}.tree .f{color:#C3E88D}.tree .c{color:#7F89A0}
+.steps{display:flex;gap:0;flex-wrap:wrap;margin-top:8px}
+.step{flex:1;min-width:150px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px;margin-right:20px;margin-bottom:12px}
+.step:last-child{margin-right:0}
+.step .sn{font-size:10px;font-weight:700;color:var(--brand);letter-spacing:1px}
+.step h4{font-size:13px;margin:6px 0}
+.step p{font-size:11.3px;color:var(--ink2);line-height:1.6}
+.kv{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.kv:last-child{border:0}
+.kv .k{width:110px;flex:0 0 auto;color:var(--ink3)}
+.kv .v{color:var(--ink2);line-height:1.7}
+@media(max-width:1100px){.sidebar{display:none}.content{padding:0 20px 60px}.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m8 9 4-4 4 4M12 5v14"/><path d="M4 19h16"/></svg></div>
+      <div class="logo-txt"><strong>技术实现方案</strong><span>班级小管家 v1.0</span></div>
+    </div>
+    <nav class="nav">
+      <a href="#s1" class="active">技术选型<span class="num">01</span></a>
+      <a href="#s2">系统架构<span class="num">02</span></a>
+      <a href="#s3">前端方案<span class="num">03</span></a>
+      <a href="#s4">后端方案<span class="num">04</span></a>
+      <a href="#s5">数据库方案<span class="num">05</span></a>
+      <a href="#s6">关键实现<span class="num">06</span></a>
+      <a href="#s7">部署与环境<span class="num">07</span></a>
+      <a href="#s8">实施计划<span class="num">08</span></a>
+    </nav>
+    <div class="side-foot"><b>配套文档</b><br>设计审查稿 v0.4<br>含功能说明 / 数据库 ER / 交互原型</div>
+  </aside>
+
+  <main class="content">
+    <!-- ========== 1 技术选型 ========== -->
+    <section id="s1">
+      <div class="sec-head">
+        <div class="eyebrow">01 / Tech Stack</div>
+        <h1>技术选型<span> · 总览</span></h1>
+        <p>按你指定的技术栈：前端 React、后端 Java、数据库 MySQL。结合已确认的「微信小程序形态」，前端采用 Taro 用 React 语法编译到小程序，可同时输出 H5；后端采用单体 Spring Boot 分层架构，规模可控、部署简单。</p>
+      </div>
+
+      <div class="note o"><b>两个关键假设，请优先确认：</b><br>
+      ① 前端：用 <b>Taro 4（React 语法）编译到微信小程序</b>，兼顾后续 H5 输出。若你其实是想做纯 Web 站点，把 Taro 换成 Vite + React 即可，后端无需改动。<br>
+      ② 后端：采用 <b>单体 Spring Boot 3 + 模块化分包</b>，不拆微服务。当前功能量级单体足够，避免过度设计；后续真有压力再按模块垂直拆分。</div>
+
+      <div class="sec-t">工程命名</div>
+      <table class="tbl">
+        <thead><tr><th style="width:24%">对象</th><th style="width:30%">命名</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>产品英文标识</td><td><code>class-buddy</code></td><td>对应「班级小管家」</td></tr>
+          <tr><td>前端工程</td><td><code>class-buddy-mini</code></td><td>Taro 工程</td></tr>
+          <tr><td>后端工程</td><td><code>class-buddy-server</code></td><td>Spring Boot 工程</td></tr>
+          <tr><td><strong>后端根包</strong></td><td><code>com.zmy.classbuddy</code></td><td>组织域 zmy</td></tr>
+        </tbody>
+      </table>
+      <div class="note g"><b>前后端模块对齐</b>：业务域统一用 <code>auth / klass / homework / checkin / stats / notify / user / mine</code>。班级在 Java 里不能用 <code>class</code>（关键字），前后端都写成 <code>klass</code>，前端路由 <code>/pages/klass/index</code> 与后端包 <code>module.klass</code> 一一对应。</div>
+
+      <div class="sec-t">技术栈清单</div>
+      <table class="tbl">
+        <thead><tr><th style="width:15%">层次</th><th style="width:26%">技术</th><th>选型理由</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="6"><strong>前端</strong></td><td>Taro 4.x</td><td>React 语法写微信小程序，一套代码可编译到微信/H5，生态成熟</td></tr>
+          <tr><td>React 18 + TypeScript</td><td>组件化、类型安全，配合 Taro Hooks 写页面</td></tr>
+          <tr><td>Zustand</td><td>轻量状态管理，管理用户角色、班级、打卡草稿，比 Redux 更省心</td></tr>
+          <tr><td>NutUI-React / Taro UI</td><td>移动端组件库，和 Taro 适配好</td></tr>
+          <tr><td>pnpm + Vite</td><td>依赖管理与本地 H5 调试，构建快</td></tr>
+          <tr><td>微信开发者工具</td><td>小程序预览、真机调试、上传发布</td></tr>
+          <tr><td rowspan="7"><strong>后端</strong></td><td>Java 17 + Spring Boot 3.2</td><td>长期支持版本，与现有 Spring Boot 3 技术栈一致</td></tr>
+          <tr><td>MyBatis-Plus</td><td>CRUD 高效，分页/条件构造器顺手，复杂 SQL 写在 XML</td></tr>
+          <tr><td>Spring Security + JWT</td><td>微信登录后签发 JWT，无状态鉴权，便于水平扩展</td></tr>
+          <tr><td>Redis 7</td><td>缓存班级/用户信息、订阅消息幂等、防重复打卡分布式锁</td></tr>
+          <tr><td>Spring Validation</td><td>入参校验，配合全局异常处理统一返回</td></tr>
+          <tr><td>MapStruct + Lombok</td><td>Entity ↔ DTO 自动映射，减少样板代码</td></tr>
+          <tr><td>腾讯云 COS / 阿里云 OSS</td><td>存放打卡图片、朗读与纠正语音，前端直传 + 后端签发临时密钥</td></tr>
+          <tr><td rowspan="2"><strong>数据层</strong></td><td>MySQL 8.4 LTS</td><td>关系型数据，utf8mb4，事务保证提交与纠正链一致性。8.0 已于 2026-04 EOL，新项目直接上 8.4 LTS（支持到 2032）</td></tr>
+          <tr><td>Flyway</td><td>数据库版本管理，建表/索引变更脚本化</td></tr>
+          <tr><td rowspan="3"><strong>运维</strong></td><td>Docker + Docker Compose</td><td>本地与测试环境一键起 MySQL / Redis / 应用</td></tr>
+          <tr><td>Nginx</td><td>HTTPS 终止、静态资源、H5 托管</td></tr>
+          <tr><td>Kubernetes</td><td>生产环境滚动发布（沿用你现有的 K8s 体系）</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ========== 2 系统架构 ========== -->
+    <section id="s2">
+      <div class="sec-head">
+        <div class="eyebrow">02 / Architecture</div>
+        <h1>系统架构<span> · 分层与数据流</span></h1>
+        <p>小程序通过 HTTPS 调用后端 REST API；后端按 Controller → Service → Mapper 分层，统一鉴权与异常处理；文件走对象存储直传，不经过应用服务器；周统计与纠正链由 MySQL 查询实时计算。</p>
+      </div>
+
+      <div class="arch">
+        <svg viewBox="0 0 1000 470" width="100%" style="min-width:850px" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="none" stroke="#9FB0C9" stroke-width="1.6"/></marker></defs>
+          <!-- 客户端 -->
+          <rect x="30" y="40" width="190" height="96" rx="11" fill="#EDF2FF" stroke="#4F7CFF" stroke-width="1.5"/>
+          <text x="125" y="66" font-size="13" font-weight="600" fill="#3A63E0" text-anchor="middle">微信小程序（Taro + React）</text>
+          <text x="125" y="86" font-size="10.5" fill="#5B6472" text-anchor="middle">老师 / 助教 / 学生 / 管理员</text>
+          <text x="125" y="105" font-size="9.5" fill="#98A2B3" text-anchor="middle">页面 · 组件 · Zustand · API 封装</text>
+          <text x="125" y="122" font-size="9.5" fill="#98A2B3" text-anchor="middle">wx.uploadFile 直传 COS</text>
+          <!-- 后端 -->
+          <rect x="290" y="40" width="230" height="96" rx="11" fill="#E8F8F2" stroke="#10B981" stroke-width="1.5"/>
+          <text x="405" y="66" font-size="13" font-weight="600" fill="#0B8F67" text-anchor="middle">Spring Boot 3 应用</text>
+          <text x="405" y="86" font-size="10.5" fill="#5B6472" text-anchor="middle">Controller → Service → Mapper</text>
+          <text x="405" y="105" font-size="9.5" fill="#98A2B3" text-anchor="middle">JWT 鉴权 · RBAC · 参数校验</text>
+          <text x="405" y="122" font-size="9.5" fill="#98A2B3" text-anchor="middle">全局异常 · 统一返回 Result</text>
+          <!-- 存储 -->
+          <rect x="590" y="40" width="180" height="96" rx="11" fill="#FFF3E6" stroke="#FF9F43" stroke-width="1.5"/>
+          <text x="680" y="66" font-size="13" font-weight="600" fill="#D97816" text-anchor="middle">MySQL 8.4 LTS</text>
+          <text x="680" y="86" font-size="10.5" fill="#5B6472" text-anchor="middle">9 张业务表</text>
+          <text x="680" y="105" font-size="9.5" fill="#98A2B3" text-anchor="middle">索引 · 事务 · Flyway</text>
+          <text x="680" y="122" font-size="9.5" fill="#98A2B3" text-anchor="middle">周统计 / 纠正链实时查询</text>
+          <rect x="840" y="40" width="130" height="96" rx="11" fill="#F6EBFC" stroke="#8B5CF6" stroke-width="1.5"/>
+          <text x="905" y="66" font-size="12" font-weight="600" fill="#7C3AED" text-anchor="middle">Redis 7</text>
+          <text x="905" y="87" font-size="10" fill="#5B6472" text-anchor="middle">缓存 · 幂等</text>
+          <text x="905" y="105" font-size="9.5" fill="#98A2B3" text-anchor="middle">分布式锁</text>
+          <!-- 连线 -->
+          <path d="M220,88 L290,88" stroke="#9FB0C9" stroke-width="1.7" fill="none" marker-end="url(#a)"/><text x="255" y="78" font-size="10" fill="#7C8899" text-anchor="middle">HTTPS/JSON</text>
+          <path d="M520,88 L590,88" stroke="#9FB0C9" stroke-width="1.7" fill="none" marker-end="url(#a)"/><text x="555" y="78" font-size="10" fill="#7C8899" text-anchor="middle">JDBC</text>
+          <path d="M520,118 L840,118" stroke="#9FB0C9" stroke-width="1.7" fill="none" stroke-dasharray="4 3" marker-end="url(#a)"/>
+          <!-- 对象存储与微信 -->
+          <rect x="30" y="210" width="190" height="86" rx="11" fill="#F6EBFC" stroke="#8B5CF6" stroke-width="1.5"/>
+          <text x="125" y="236" font-size="12.5" font-weight="600" fill="#7C3AED" text-anchor="middle">对象存储 COS/OSS</text>
+          <text x="125" y="256" font-size="10" fill="#5B6472" text-anchor="middle">图片 / 朗读语音 / 纠正语音</text>
+          <text x="125" y="274" font-size="9.5" fill="#98A2B3" text-anchor="middle">后端签发临时上传凭证</text>
+          <rect x="290" y="210" width="230" height="86" rx="11" fill="#F8FAFD" stroke="#DCE3EF" stroke-width="1.5"/>
+          <text x="405" y="236" font-size="12.5" font-weight="600" fill="#5B6472" text-anchor="middle">微信开放平台</text>
+          <text x="405" y="256" font-size="10" fill="#98A2B3" text-anchor="middle">code2session 登录 · 订阅消息</text>
+          <text x="405" y="274" font-size="9.5" fill="#B4BDCA" text-anchor="middle">新作业 / 纠正发音 / 批改完成通知</text>
+          <rect x="590" y="210" width="180" height="86" rx="11" fill="#F8FAFD" stroke="#DCE3EF" stroke-width="1.5"/>
+          <text x="680" y="236" font-size="12.5" font-weight="600" fill="#5B6472" text-anchor="middle">Nginx / K8s Ingress</text>
+          <text x="680" y="258" font-size="10" fill="#98A2B3" text-anchor="middle">HTTPS · 负载均衡 · 滚动发布</text>
+          <path d="M125,190 L125,210" stroke="#9FB0C9" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+          <path d="M405,190 L405,210" stroke="#9FB0C9" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+          <!-- 数据流说明 -->
+          <text x="30" y="340" font-size="12" font-weight="600" fill="#1F2937">关键数据流</text>
+          <text x="30" y="365" font-size="10.5" fill="#5B6472">① 登录：wx.login 拿 code → 后端 code2session → 查/建 users → 签发 JWT → 前端存 storage</text>
+          <text x="30" y="386" font-size="10.5" fill="#5B6472">② 打卡：前端申请上传凭证 → 直传 COS → 提交 URL 到后端 → 写 checkin_records（Redis 锁防重复）</text>
+          <text x="30" y="407" font-size="10.5" fill="#5B6472">③ 纠正：老师录纠正语音传 COS → 写 pronunciation_corrections → 推订阅消息给家长</text>
+          <text x="30" y="428" font-size="10.5" fill="#5B6472">④ 重录：学生上传新语音 → 新 checkin_records，parent_record_id 指向原记录，round+1</text>
+          <text x="30" y="449" font-size="10.5" fill="#5B6472">⑤ 统计：按 checkin_date BETWEEN 周一 AND 周日 GROUP BY student_id，实时算不建汇总表</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ========== 3 前端方案 ========== -->
+    <section id="s3">
+      <div class="sec-head">
+        <div class="eyebrow">03 / Frontend</div>
+        <h1>前端方案<span> · Taro + React</span></h1>
+        <p>页面与原型一一对应。角色切换后由配置驱动的 tabBar 与路由守卫控制可见入口，前端只做体验优化，真正的权限校验在后端。</p>
+      </div>
+
+      <div class="sec-t">目录结构</div>
+      <div class="tree"><span class="d">src/</span>
+├── <span class="f">app.config.ts</span>          <span class="c"># 小程序全局配置：pages / tabBar / window</span>
+├── <span class="f">app.tsx</span>                <span class="c"># 入口，初始化登录态与全局 store</span>
+├── <span class="d">pages/</span>
+│   ├── <span class="d">index/</span>              <span class="c"># 首页（按角色渲染不同内容）</span>
+│   ├── <span class="d">homework/</span>           <span class="c"># 列表 / 详情 / 发布 / 批改</span>
+│   ├── <span class="d">checkin/</span>            <span class="c"># 打卡任务 / 提交 / 记录 / 纠正链</span>
+│   ├── <span class="d">stats/</span>              <span class="c"># 每周统计 / 完成情况</span>
+│   ├── <span class="d">klass/</span>              <span class="c"># 管理员：班级 / 用户管理（class 是关键字，统一 klass）</span>
+│   └── <span class="d">mine/</span>               <span class="c"># 我的</span>
+├── <span class="d">components/</span>             <span class="c"># 通用：TaskCard / ProgressBar / Uploader / RoleGuard</span>
+├── <span class="d">store/</span>                  <span class="c"># Zustand：useUserStore / useClassStore / useCheckinStore</span>
+├── <span class="d">api/</span>                    <span class="c"># 按模块封装 request，统一处理 token 与错误码</span>
+├── <span class="d">hooks/</span>                  <span class="c"># useRole / useUpload / useCheckin</span>
+├── <span class="d">types/</span>                  <span class="c"># 与后端 DTO 对齐的 TS 类型</span>
+└── <span class="d">utils/</span>                  <span class="c"># 日期 / 周次计算 / 权限判断</span></div>
+
+      <div class="sec-t">角色与路由控制</div>
+      <div class="grid-2">
+        <div class="card">
+          <h3><span class="tag">role.config.ts</span> 角色配置表</h3>
+          <p>把四个角色的 tabBar、首页卡片、可用路由集中配置。切角色时读同一份配置，避免散落在各页面里的 if-else。</p>
+          <pre><span class="k">export const</span> ROLE_CONFIG = {
+  admin:     { tabs: [<span class="s">'home'</span>,<span class="s">'classes'</span>,<span class="s">'users'</span>,<span class="s">'mine'</span>] },
+  teacher:   { tabs: [<span class="s">'home'</span>,<span class="s">'homework'</span>,<span class="s">'publish'</span>,<span class="s">'checkin'</span>,<span class="s">'mine'</span>] },
+  assistant: { tabs: [<span class="s">'home'</span>,<span class="s">'homework'</span>,<span class="s">'checkin'</span>,<span class="s">'mine'</span>] },
+  student:   { tabs: [<span class="s">'home'</span>,<span class="s">'homework'</span>,<span class="s">'checkin'</span>,<span class="s">'records'</span>,<span class="s">'mine'</span>] },
+};</pre>
+        </div>
+        <div class="card">
+          <h3><span class="tag g">request.ts</span> 请求封装要点</h3>
+          <ul>
+            <li>拦截器自动注入 <code>Authorization: Bearer &lt;jwt&gt;</code></li>
+            <li>401 统一跳登录；业务错误码按 code 映射提示</li>
+            <li>上传走 <code>wx.uploadFile</code> 直传 COS，不占应用带宽</li>
+            <li>所有列表接口带 <code>classId</code>，由 store 提供当前班级</li>
+            <li>本地缓存角色与班级，减少启动请求</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="sec-t">前端重点页面与状态</div>
+      <table class="tbl">
+        <thead><tr><th style="width:22%">页面</th><th style="width:34%">关键状态</th><th>交互要点</th></tr></thead>
+        <tbody>
+          <tr><td><strong>打卡提交</strong></td><td><code>checkinDraft.imgs / text</code></td><td>图片/语音上传控件按任务 submit_type 切换；提交成功清空草稿</td></tr>
+          <tr><td><strong>纠正发音（老师）</strong></td><td><code>recordId / correctionText</code></td><td>保留学生原声可回听；纠正语音录制 + 文字提示</td></tr>
+          <tr><td><strong>纠正链（学生）</strong></td><td><code>chain[] / round</code></td><td>逐轮展示原声与纠正；底部「重新录制」入口</td></tr>
+          <tr><td><strong>重新录制</strong></td><td><code>rrAudio / round</code></td><td>新记录独立提交，原记录不覆盖</td></tr>
+          <tr><td><strong>每周统计</strong></td><td><code>weekStart / weekData</code></td><td>周一为起始日；图表用原生 view 绘制或图表库</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ========== 4 后端方案 ========== -->
+    <section id="s4">
+      <div class="sec-head">
+        <div class="eyebrow">04 / Backend</div>
+        <h1>后端方案<span> · Spring Boot 3</span></h1>
+        <p>单体分层，按业务模块分包。统一返回结构与全局异常处理，权限用「角色注解 + 班级内身份校验 + Service 数据过滤」三层落地。</p>
+      </div>
+
+      <div class="sec-t">工程结构</div>
+      <div class="tree"><span class="d">com.zmy.classbuddy/</span>
+├── <span class="d">common/</span>            <span class="c"># Result / BizException / ErrorCode / 常量</span>
+├── <span class="d">config/</span>            <span class="c"># Security / Redis / OSS / Flyway / WebMvc</span>
+├── <span class="d">security/</span>          <span class="c"># JwtFilter / UserPrincipal / @RequireRole</span>
+├── <span class="d">module/</span>
+│   ├── <span class="d">user/</span>          <span class="c"># 微信登录 / 用户 / 角色</span>
+│   ├── <span class="d">klass/</span>         <span class="c"># 班级 / 班级成员 / 学生档案</span>
+│   ├── <span class="d">homework/</span>      <span class="c"># 作业 / 提交 / 批改</span>
+│   ├── <span class="d">checkin/</span>       <span class="c"># 打卡任务 / 记录 / 纠正 / 周统计</span>
+│   └── <span class="d">notify/</span>        <span class="c"># 订阅消息 / 站内通知</span>
+├── <span class="d">infra/</span>
+│   ├── <span class="d">storage/</span>       <span class="c"># OSS 临时凭证 / URL 校验</span>
+│   └── <span class="d">wechat/</span>        <span class="c"># code2session / 订阅消息 API</span>
+└── <span class="f">ClassBuddyApplication.java</span></div>
+
+      <div class="sec-t">REST API 清单</div>
+      <table class="tbl">
+        <thead><tr><th style="width:12%">模块</th><th style="width:9%">方法</th><th style="width:36%">路径</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="3">认证</td><td>POST</td><td><code>/api/auth/wx-login</code></td><td>code 换 openid，查/建用户，签发 JWT</td></tr>
+          <tr><td>GET</td><td><code>/api/auth/me</code></td><td>当前用户 + 角色 + 班级列表</td></tr>
+          <tr><td>POST</td><td><code>/api/auth/refresh</code></td><td>刷新 JWT</td></tr>
+          <tr><td rowspan="5">班级</td><td>GET</td><td><code>/api/classes</code></td><td>我的班级列表（按角色过滤）</td></tr>
+          <tr><td>POST</td><td><code>/api/classes</code></td><td>新建班级（管理员）</td></tr>
+          <tr><td>GET</td><td><code>/api/classes/{id}/members</code></td><td>班级成员列表</td></tr>
+          <tr><td>POST</td><td><code>/api/classes/{id}/members</code></td><td>分配老师/助教/学生</td></tr>
+          <tr><td>DELETE</td><td><code>/api/classes/{id}/members/{uid}</code></td><td>移除成员（软删）</td></tr>
+          <tr><td rowspan="5">作业</td><td>GET</td><td><code>/api/homework</code></td><td>作业列表（status 筛选）</td></tr>
+          <tr><td>POST</td><td><code>/api/homework</code></td><td>发布作业（助教需确认）</td></tr>
+          <tr><td>GET</td><td><code>/api/homework/{id}</code></td><td>作业详情 + 进度</td></tr>
+          <tr><td>POST</td><td><code>/api/homework/{id}/submissions</code></td><td>学生提交作业</td></tr>
+          <tr><td>POST</td><td><code>/api/submissions/{id}/grade</code></td><td>批改（等级 + 评语）</td></tr>
+          <tr><td rowspan="7">打卡</td><td>GET</td><td><code>/api/checkin/tasks</code></td><td>打卡任务列表</td></tr>
+          <tr><td>POST</td><td><code>/api/checkin/tasks</code></td><td>新建打卡任务（老师）</td></tr>
+          <tr><td>GET</td><td><code>/api/checkin/tasks/{id}/records</code></td><td>某任务的每日学生记录</td></tr>
+          <tr><td>POST</td><td><code>/api/checkin/records</code></td><td>学生打卡提交（幂等防重复）</td></tr>
+          <tr><td>POST</td><td><code>/api/checkin/records/{id}/corrections</code></td><td>老师纠正发音</td></tr>
+          <tr><td>GET</td><td><code>/api/checkin/records/{id}/chain</code></td><td>纠正链（递归 CTE）</td></tr>
+          <tr><td>GET</td><td><code>/api/checkin/weekly?weekStart=2026-11-30</code></td><td>每周打卡统计</td></tr>
+          <tr><td>通知</td><td>GET</td><td><code>/api/notifications</code></td><td>消息列表 / 未读数</td></tr>
+        </tbody>
+      </table>
+
+      <div class="sec-t">权限落地（三层）</div>
+      <div class="grid-3">
+        <div class="card"><h3><span class="tag">1</span> 注解层</h3><p><code>@RequireRole(TEACHER, ASSISTANT)</code> 挂在 Controller 方法上，切面读 JWT 里的 role 校验。粗粒度拦截。</p></div>
+        <div class="card"><h3><span class="tag g">2</span> 班级身份层</h3><p><code>@RequireClassRole(TEACHER)</code> 查 <code>class_members.role_in_class</code>，防止老师跨班操作或助教越权改任务。</p></div>
+        <div class="card"><h3><span class="tag p">3</span> 数据过滤层</h3><p>Service 查询强制拼 <code>class_id</code> 条件；学生只看自己 <code>student_id</code> 的记录。前端隐藏入口不算安全边界。</p></div>
+      </div>
+      <pre><span class="c">// 示例：老师/助教纠正发音，助教受班级身份约束</span>
+<span class="k">@PostMapping</span>(<span class="s">"/{recordId}/corrections"</span>)
+<span class="k">@RequireRole</span>({TEACHER, ASSISTANT})
+<span class="k">public</span> Result&lt;CorrectionVO&gt; correct(
+        <span class="k">@PathVariable</span> Long recordId, <span class="k">@RequestBody</span> CorrectionDTO dto) {
+    CheckinRecord rec = recordService.getById(recordId);
+    classService.assertMember(rec.getTask().getClassId(), currentUserId(), TEACHER, ASSISTANT); <span class="c">// 第2层</span>
+    <span class="k">return</span> Result.ok(correctionService.create(rec, dto, currentUserId()));
+}</pre>
+    </section>
+
+    <!-- ========== 5 数据库方案 ========== -->
+    <section id="s5">
+      <div class="sec-head">
+        <div class="eyebrow">05 / Database</div>
+        <h1>数据库方案<span> · MySQL 8.4 LTS</span></h1>
+        <p>9 张表完整字段见配套审查稿「数据库设计」章节。这里补充索引、约束和三条核心 SQL（周统计、连续天数、纠正链）。</p>
+      </div>
+
+      <div class="sec-t">表清单与索引</div>
+      <table class="tbl">
+        <thead><tr><th style="width:28%">表</th><th style="width:12%">量级预估</th><th>关键索引</th></tr></thead>
+        <tbody>
+          <tr><td><code>users</code></td><td>百级</td><td>UNIQUE(openid)、INDEX(role, status)</td></tr>
+          <tr><td><code>classes</code></td><td>十级</td><td>INDEX(head_teacher_id)</td></tr>
+          <tr><td><code>class_members</code></td><td>千级</td><td>UNIQUE(class_id, user_id, role_in_class)、INDEX(user_id)</td></tr>
+          <tr><td><code>students</code></td><td>千级</td><td>UNIQUE(user_id)、INDEX(class_id)</td></tr>
+          <tr><td><code>homework</code></td><td>万级/年</td><td>INDEX(class_id, status)、INDEX(creator_id)</td></tr>
+          <tr><td><code>homework_submissions</code></td><td>十万级/年</td><td>UNIQUE(homework_id, student_id)、INDEX(status)</td></tr>
+          <tr><td><code>checkin_tasks</code></td><td>百级</td><td>INDEX(class_id, status)</td></tr>
+          <tr><td><code>checkin_records</code></td><td>十万级/年</td><td><b>UNIQUE(task_id, student_id, checkin_date)</b>、INDEX(student_id, checkin_date)、INDEX(parent_record_id)</td></tr>
+          <tr><td><code>pronunciation_corrections</code></td><td>万级/年</td><td>INDEX(record_id, round)、INDEX(corrector_id)</td></tr>
+          <tr><td><code>notifications</code></td><td>十万级/年</td><td>INDEX(user_id, is_read, created_at)</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><b>约束与一致性</b>：所有删除用 <code>status</code> 软删；提交与纠正写入放在同一事务；<code>checkin_records</code> 的唯一索引是防重复打卡的最后一道防线（Redis 锁只是前置优化）。表字符集统一 <code>utf8mb4 / utf8mb4_unicode_ci</code>。</div>
+
+      <div class="sec-t">核心 SQL 一 · 每周打卡统计</div>
+      <pre><span class="c">-- 按周统计全班每人的打卡次数，含补卡与重录；周一为起始日</span>
+<span class="k">SELECT</span> s.id <span class="k">AS</span> student_id, st.name, <span class="k">COUNT</span>(*) <span class="k">AS</span> times
+<span class="k">FROM</span> checkin_records r
+<span class="k">JOIN</span> students s       <span class="k">ON</span> r.student_id = s.id
+<span class="k">JOIN</span> users st        <span class="k">ON</span> s.user_id = st.id
+<span class="k">WHERE</span> s.class_id = #{classId}
+  <span class="k">AND</span> r.checkin_date <span class="k">BETWEEN</span> #{weekStart} <span class="k">AND</span> #{weekEnd}
+<span class="k">GROUP BY</span> s.id, st.name
+<span class="k">ORDER BY</span> times <span class="k">DESC</span>;</pre>
+
+      <div class="sec-t">核心 SQL 二 · 纠正链（从最新重录回溯到原始）</div>
+      <pre><span class="c">-- MySQL 8 递归 CTE，沿 parent_record_id 向上回溯</span>
+<span class="k">WITH RECURSIVE</span> chain <span class="k">AS</span> (
+  <span class="k">SELECT</span> id, parent_record_id, round, audio, text, created_at
+  <span class="k">FROM</span> checkin_records <span class="k">WHERE</span> id = #{recordId}
+  <span class="k">UNION ALL</span>
+  <span class="k">SELECT</span> p.id, p.parent_record_id, p.round, p.audio, p.text, p.created_at
+  <span class="k">FROM</span> checkin_records p
+  <span class="k">JOIN</span> chain c <span class="k">ON</span> p.id = c.parent_record_id
+)
+<span class="k">SELECT</span> * <span class="k">FROM</span> chain <span class="k">ORDER BY</span> created_at;</pre>
+
+      <div class="sec-t">核心 SQL 三 · 连续打卡天数</div>
+      <pre><span class="c">-- 不冗余存储，查出日期列表后在应用层扫描计算，简单可靠</span>
+<span class="k">SELECT DISTINCT</span> checkin_date
+<span class="k">FROM</span> checkin_records
+<span class="k">WHERE</span> task_id = #{taskId} <span class="k">AND</span> student_id = #{studentId}
+<span class="k">ORDER BY</span> checkin_date <span class="k">DESC</span>;
+
+<span class="c">// Java：从今天往前扫描，遇断档停止</span>
+<span class="k">int</span> streak = <span class="k">0</span>; LocalDate cursor = today;
+<span class="k">for</span> (LocalDate d : dates) {
+  <span class="k">if</span> (d.equals(cursor)) { streak++; cursor = cursor.minusDays(<span class="k">1</span>); }
+  <span class="k">else if</span> (d.isBefore(cursor)) { cursor = d; streak++; }
+  <span class="k">else break</span>;
+}</pre>
+      <div class="note g"><b>性能策略</b>：单班 37 人、3 项任务、每天 100 余条记录，量级很小，实时聚合完全够用。若后续跨校扩展，再考虑 Redis 缓存周统计结果（按 weekStart + classId 做 key，打卡/重录时失效）或按月归档历史表。</div>
+    </section>
+
+    <!-- ========== 6 关键实现 ========== -->
+    <section id="s6">
+      <div class="sec-head">
+        <div class="eyebrow">06 / Key Implementation</div>
+        <h1>关键实现<span> · 五个难点</span></h1>
+        <p>按需求里的高风险点逐条给出落地方式，都是可以直接写进迭代任务的实现级方案。</p>
+      </div>
+
+      <div class="steps">
+        <div class="step"><div class="sn">01 / LOGIN</div><h4>微信登录与角色识别</h4><p><code>wx.login</code> 拿 code → 后端 <code>code2session</code> → 用 openid 查 users；新用户默认 student 待管理员分配，老师/助教由管理员建号后绑定。</p></div>
+        <div class="step"><div class="sn">02 / UPLOAD</div><h4>图片与语音上传</h4><p>后端调用 OSS STS 签发临时凭证（有效期 15 分钟、限定目录），小程序 <code>wx.uploadFile</code> 直传，只把 URL 提交给业务接口，应用服务器零带宽压力。</p></div>
+        <div class="step"><div class="sn">03 / IDEMPOTENT</div><h4>防重复打卡</h4><p>Redis <code>SETNX checkin:{task}:{student}:{date}</code> 做幂等前置，MySQL 唯一索引兜底；补卡允许同日第二条时改由 <code>is_makeup</code> 区分并放宽唯一键。</p></div>
+        <div class="step"><div class="sn">04 / CHAIN</div><h4>发音纠正链</h4><p>重录插新记录并写 <code>parent_record_id</code>，纠正写独立表；递归 CTE 查询链。<code>is_read</code> 控制学生端红点，查看后置 1。</p></div>
+        <div class="step"><div class="sn">05 / NOTIFY</div><h4>订阅消息</h4><p>三类模板：新作业、打卡纠正、批改完成。学生端在提交时授权订阅；后端写库后异步发消息，失败进入重试表，不阻塞主流程。</p></div>
+      </div>
+
+      <div class="sec-t">事务边界</div>
+      <div class="grid-2">
+        <div class="card"><h3>学生提交打卡</h3><p>一个事务内：写 <code>checkin_records</code> → 更新任务今日计数（如需）→ 写 <code>notifications</code> 给老师。OSS 上传在事务外先完成。</p></div>
+        <div class="card"><h3>老师纠正发音</h3><p>一个事务内：写 <code>pronunciation_corrections</code> → 更新原记录 status 为 corrected → 写通知。订阅消息异步发出。</p></div>
+      </div>
+      <div class="note o"><b>待确认的实现口径</b>：① 助教发布作业是否需老师确认（影响状态机）；② 重录是否算当天第二次打卡（影响唯一索引设计，当前按「独立记录、独立计数」）；③ 每周起始日（当前按周一）；④ 纠正轮次上限（当前按 3 轮）。这四点定了我再固化表结构和接口。</div>
+    </section>
+
+    <!-- ========== 7 部署与环境 ========== -->
+    <section id="s7">
+      <div class="sec-head">
+        <div class="eyebrow">07 / Deployment</div>
+        <h1>部署与环境<span> · 本地到生产</span></h1>
+        <p>本地用 Docker Compose 起依赖，测试环境单机部署，生产沿用你现有的 K8s 滚动发布体系。</p>
+      </div>
+
+      <div class="sec-t">环境要求</div>
+      <div class="grid-4">
+        <div class="card"><h3>开发工具</h3><p>JDK 17、Node 20、微信开发者工具、IDE 装 Lombok 插件</p></div>
+        <div class="card"><h3>本地依赖</h3><p>Docker Desktop（MySQL 8.4 + Redis 7）、pnpm</p></div>
+        <div class="card"><h3>账号准备</h3><p>微信小程序 AppID、OSS bucket、订阅消息模板 ID</p></div>
+        <div class="card"><h3>代码管理</h3><p>Git，前后端分仓或 monorepo 均可</p></div>
+      </div>
+
+      <div class="sec-t">Docker 服务账号密码（本地开发默认值）</div>
+      <table class="tbl">
+        <thead><tr><th style="width:20%">服务</th><th style="width:24%">账号</th><th style="width:24%">密码</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="2"><strong>MySQL 8.4</strong></td><td><code>root</code></td><td><code>Root@cb2026</code></td><td>仅本地容器管理用</td></tr>
+          <tr><td><code>classbuddy</code></td><td><code>Cb@2026dev</code></td><td><b>应用连接账号</b>，仅授 class_buddy 库权限</td></tr>
+          <tr><td><strong>Redis 7</strong></td><td>无</td><td><code>Redis@cb2026</code></td><td>通过 <code>requirepass</code> 设置</td></tr>
+        </tbody>
+      </table>
+      <div class="note o"><b>安全约定</b>：以上仅为本地开发默认值，写在 <code>docker-compose.yml</code> 里方便启动。<b>生产环境一律通过环境变量 / K8s Secret 注入，禁止硬编码进配置或代码库</b>，且密码必须更换。数据库名 <code>class_buddy</code>，字符集 <code>utf8mb4</code>，时区 <code>+08:00</code>。</div>
+
+      <div class="sec-t">本地启动</div>
+      <pre><span class="c"># 1. 起依赖</span>
+docker compose up -d mysql redis
+<span class="c"># 2. 后端（Flyway 自动建表）</span>
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+<span class="c"># 3. 前端 H5 调试</span>
+pnpm install && pnpm dev
+<span class="c"># 4. 小程序预览</span>
+pnpm build:weapp  <span class="c">→ 微信开发者工具导入 dist/weapp</span></pre>
+
+      <div class="sec-t">生产部署</div>
+      <table class="tbl">
+        <thead><tr><th style="width:20%">组件</th><th style="width:26%">方式</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>后端应用</td><td>K8s Deployment，多副本</td><td>滚动发布，就绪探针 <code>/actuator/health/readiness</code>；JWT 无状态，副本无需会话同步</td></tr>
+          <tr><td>MySQL</td><td>云数据库主备</td><td>每日备份；开启 binlog；慢查询阈值 500ms</td></tr>
+          <tr><td>Redis</td><td>云 Redis 集群</td><td>仅做缓存与幂等，宕机不影响核心功能（唯一索引兜底）</td></tr>
+          <tr><td>小程序前端</td><td>微信开发者工具上传</td><td>体验版验证后提交审核发布</td></tr>
+          <tr><td>H5（可选）</td><td>Nginx 静态托管</td><td>与小程序共用一套 API</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ========== 8 实施计划 ========== -->
+    <section id="s8">
+      <div class="sec-head">
+        <div class="eyebrow">08 / Delivery Plan</div>
+        <h1>实施计划<span> · 分阶段交付</span></h1>
+        <p>按「先跑通闭环、再补体验」的顺序拆四个阶段，每阶段都有可演示产物，便于随时校准。</p>
+      </div>
+
+      <div class="steps">
+        <div class="step"><div class="sn">PHASE 1</div><h4>基础与认证</h4><p>建表 Flyway 脚本、微信登录、JWT、四角色权限框架、班级/用户管理。产物：能登录并切换角色。</p></div>
+        <div class="step"><div class="sn">PHASE 2</div><h4>作业闭环</h4><p>发布作业、学生提交、老师/助教批改、通知。产物：作业从发布到反馈跑通。</p></div>
+        <div class="step"><div class="sn">PHASE 3</div><h4>打卡与纠正</h4><p>打卡任务、提交、纠正发音、重录、纠正链、周统计。产物：打卡与发音纠正闭环跑通。</p></div>
+        <div class="step"><div class="sn">PHASE 4</div><h4>体验与上线</h4><p>订阅消息、空态与错误处理、真机适配、K8s 部署、小程序审核发布。产物：可交付版本。</p></div>
+      </div>
+
+      <div class="note"><b>下一步</b>：请你确认开头两个技术选型假设（Taro 编译小程序 / 单体 Spring Boot），以及第 6 节四个待定口径。确认后我可以按 Phase 1 开始搭工程骨架，或直接产出数据库 Flyway 建表脚本 + 后端 Controller/Service 骨架代码。</div>
+    </section>
+  </main>
+</div>
+<script>
+document.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',()=>{
+  document.querySelectorAll('.nav a').forEach(x=>x.classList.remove('active'));
+  a.classList.add('active');
+}));
+</script>
+</body>
+</html>

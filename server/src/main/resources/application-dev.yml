@@ -1,0 +1,15 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+# 仅 dev profile 开放开发用登录端点（同时受 @Profile("dev") 与 @ConditionalOnProperty 约束）
+class-buddy:
+  dev-login-enabled: true
+
+# 本地如需联调真实微信登录，用环境变量注入：
+#   WX_APPID=xxx WX_SECRET=xxx mvn spring-boot:run
+# 未注入时 /api/auth/wx-login 返回 503，dev 环境请用 /api/auth/dev-login
+wx:
+  appid: ${WX_APPID:}
+  secret: ${WX_SECRET:}

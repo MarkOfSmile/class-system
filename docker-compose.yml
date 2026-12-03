@@ -1,0 +1,49 @@
+# 班级小管家 · 本地开发依赖
+# MySQL 8.4 LTS（8.0 已于 2026-04 EOL）+ Redis 7
+# 启动：docker compose up -d
+# 说明：此处账号密码仅用于本地开发，生产环境请用环境变量 / K8s Secret 注入并更换
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: classbuddy-mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: "Root@cb2026"
+      MYSQL_DATABASE: "class_buddy"
+      MYSQL_USER: "classbuddy"
+      MYSQL_PASSWORD: "Cb@2026dev"
+      TZ: "Asia/Shanghai"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+      - --lower_case_table_names=1
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: classbuddy-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--requirepass", "Redis@cb2026", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a Redis@cb2026 ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mysql-data:
+  redis-data:

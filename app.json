@@ -1,0 +1,32 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/homework/homework",
+    "pages/checkin/checkin",
+    "pages/stats/stats",
+    "pages/mine/mine"
+  ],
+  "window": {
+    "navigationBarTitleText": "班级小管家",
+    "navigationBarBackgroundColor": "#4F7CFF",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f5f7fa",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#98A2B3",
+    "selectedColor": "#4F7CFF",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "首页" },
+      { "pagePath": "pages/homework/homework", "text": "作业" },
+      { "pagePath": "pages/checkin/checkin", "text": "打卡" },
+      { "pagePath": "pages/stats/stats", "text": "统计" },
+      { "pagePath": "pages/mine/mine", "text": "我的" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -1,0 +1,8 @@
+.page { box-sizing: border-box; min-height: 100vh; padding: 24rpx; background: #f4f6fa; }
+.section-title { margin: 12rpx 0 20rpx; font-size: 30rpx; font-weight: 700; color: #1f2937; }
+.card { box-sizing: border-box; margin-bottom: 18rpx; padding: 26rpx; border: 2rpx solid #e9edf4; border-radius: 20rpx; background: #ffffff; }
+.card-head { display: flex; justify-content: space-between; align-items: center; }
+.tag { padding: 6rpx 16rpx; border-radius: 8rpx; background: #edf2ff; color: #4F7CFF; font-size: 20rpx; font-weight: 600; }
+.muted { color: #98a2b3; font-size: 22rpx; }
+.card-title { margin-top: 16rpx; font-size: 28rpx; font-weight: 600; line-height: 1.5; }
+.card-foot { margin-top: 16rpx; }

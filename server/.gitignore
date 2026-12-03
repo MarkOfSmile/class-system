@@ -1,0 +1,16 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.log
+*.jar
+*.war
+*.iml
+.idea/
+.vscode/
+.DS_Store
+logs/
+out/
+*.swp
+.env
+application-local.yml
+application-prod.yml

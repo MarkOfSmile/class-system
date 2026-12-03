@@ -1,0 +1,65 @@
+package com.zmy.classbuddy.controller;
+
+import com.zmy.classbuddy.common.ApiResponse;
+import com.zmy.classbuddy.dto.HomeworkDtos;
+import com.zmy.classbuddy.security.AuthUser;
+import com.zmy.classbuddy.security.CurrentUser;
+import com.zmy.classbuddy.service.HomeworkService;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/homework")
+public class HomeworkController {
+
+    private final HomeworkService homeworkService;
+
+    public HomeworkController(HomeworkService homeworkService) {
+        this.homeworkService = homeworkService;
+    }
+
+    @GetMapping
+    public ApiResponse<List<HomeworkDtos.HomeworkResponse>> list(
+            @CurrentUser AuthUser user,
+            @RequestParam(required = false) Long classId,
+            @RequestParam(required = false) String status) {
+        return ApiResponse.ok(homeworkService.list(user, classId, status));
+    }
+
+    @PostMapping
+    public ApiResponse<HomeworkDtos.HomeworkResponse> create(
+            @CurrentUser AuthUser user,
+            @Valid @RequestBody HomeworkDtos.CreateHomeworkRequest request) {
+        return ApiResponse.ok(homeworkService.create(user, request));
+    }
+
+    @GetMapping("/{id}")
+    public ApiResponse<HomeworkDtos.HomeworkResponse> get(@CurrentUser AuthUser user,
+                                                          @PathVariable Long id) {
+        return ApiResponse.ok(homeworkService.get(user, id));
+    }
+
+    @PostMapping("/{id}/submissions")
+    public ApiResponse<HomeworkDtos.SubmissionResponse> submit(
+            @CurrentUser AuthUser user,
+            @PathVariable Long id,
+            @Valid @RequestBody HomeworkDtos.SubmitHomeworkRequest request) {
+        return ApiResponse.ok(homeworkService.submit(user, id, request));
+    }
+
+    @PostMapping("/submissions/{id}/grade")
+    public ApiResponse<HomeworkDtos.SubmissionResponse> grade(
+            @CurrentUser AuthUser user,
+            @PathVariable Long id,
+            @Valid @RequestBody HomeworkDtos.GradeRequest request) {
+        return ApiResponse.ok(homeworkService.grade(user, id, request));
+    }
+}

@@ -1,0 +1,15 @@
+<view class="page">
+  <view class="profile">
+    <view class="avatar">{{userName}}</view>
+    <view class="profile-name">{{userName}}</view>
+    <view class="profile-sub">{{className}} · {{role}}</view>
+  </view>
+
+  <view class="section-title">功能入口</view>
+  <view class="menu">
+    <view class="menu-item" wx:for="{{menu}}" wx:key="key" data-key="{{item.key}}" bindtap="onTap">
+      <text>{{item.text}}</text>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+</view>
