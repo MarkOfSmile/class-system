@@ -7,6 +7,7 @@ public final class Status {
 
     public static final String PUBLISHED = "published";
     public static final String PENDING_APPROVAL = "pending_approval";
+    public static final String REJECTED = "rejected";
     public static final String DRAFT = "draft";
     public static final String CLOSED = "closed";
 

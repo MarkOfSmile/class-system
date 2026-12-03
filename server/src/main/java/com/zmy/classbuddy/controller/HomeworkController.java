@@ -47,6 +47,14 @@ public class HomeworkController {
         return ApiResponse.ok(homeworkService.get(user, id));
     }
 
+    @PostMapping("/{id}/review")
+    public ApiResponse<HomeworkDtos.HomeworkResponse> review(
+            @CurrentUser AuthUser user,
+            @PathVariable Long id,
+            @Valid @RequestBody HomeworkDtos.ReviewHomeworkRequest request) {
+        return ApiResponse.ok(homeworkService.review(user, id, request));
+    }
+
     @PostMapping("/{id}/submissions")
     public ApiResponse<HomeworkDtos.SubmissionResponse> submit(
             @CurrentUser AuthUser user,

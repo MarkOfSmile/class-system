@@ -33,4 +33,21 @@ public interface CheckinRecordRepository extends JpaRepository<CheckinRecordEnti
     List<CheckinRecordEntity> findWeekly(@Param("taskIds") Collection<Long> taskIds,
                                          @Param("start") LocalDate start,
                                          @Param("end") LocalDate end);
+
+    @Query("select count(r) from CheckinRecordEntity r where r.taskId in :taskIds "
+            + "and r.checkinDate = :date and r.status <> 'superseded'")
+    long countEffectiveByDate(@Param("taskIds") Collection<Long> taskIds, @Param("date") LocalDate date);
+
+    @Query("select count(r) from CheckinRecordEntity r where r.taskId in :taskIds "
+            + "and r.checkinDate between :start and :end and r.status <> 'superseded'")
+    long countEffectiveBetween(@Param("taskIds") Collection<Long> taskIds,
+                               @Param("start") LocalDate start, @Param("end") LocalDate end);
+
+    @Query("select distinct r.checkinDate from CheckinRecordEntity r where r.taskId in :taskIds "
+            + "and r.studentId = :studentId and r.checkinDate between :start and :end "
+            + "and r.status <> 'superseded'")
+    List<LocalDate> findEffectiveDatesByStudent(@Param("taskIds") Collection<Long> taskIds,
+                                                @Param("studentId") Long studentId,
+                                                @Param("start") LocalDate start,
+                                                @Param("end") LocalDate end);
 }

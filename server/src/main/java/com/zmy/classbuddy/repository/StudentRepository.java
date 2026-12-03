@@ -12,6 +12,8 @@ public interface StudentRepository extends JpaRepository<StudentEntity, Long> {
 
     Optional<StudentEntity> findByUserId(Long userId);
 
+    long countByClassIdAndStatus(Long classId, String status);
+
     @Query("select s from StudentEntity s where s.classId = :classId and s.status = :status")
     List<StudentEntity> findActiveByClass(@Param("classId") Long classId, @Param("status") String status);
 }

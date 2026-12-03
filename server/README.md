@@ -37,7 +37,8 @@ mvn clean package -DskipTests
 java -jar target/class-buddy-server-0.1.0.jar
 ```
 
-默认端口 `8080`，默认激活 `dev` profile。启动后 Flyway 自动执行 `V1__init.sql` 建 10 张表；
+默认端口 `8080`，默认激活 `dev` profile。启动后 Flyway 自动执行 `V1__init.sql` 建 10 张表，
+并通过 `V2__homework_review.sql` 增加作业审批字段；
 JPA `ddl-auto: none`，表结构完全由 Flyway 管理。
 
 指定生产 profile（会关闭 dev-login）：
@@ -59,6 +60,9 @@ java -jar target/class-buddy-server-0.1.0.jar --spring.profiles.active=prod
 | `wx.appid` / `wx.secret` | 空 | 用 `WX_APPID` / `WX_SECRET` 环境变量注入 |
 | `wx.code2session-url` | `https://api.weixin.qq.com/sns/jscode2session` | 可替换为代理/测试网关 |
 | `class-buddy.dev-login-enabled` | `false` | 仅在 `application-dev.yml` 置为 `true` |
+| `app.storage.local-path` | `${STORAGE_LOCAL_PATH:./data/uploads}` | 本地文件目录，启动自动创建；生产必须配置持久化目录 |
+| `spring.servlet.multipart.max-file-size` | `20MB` | 单文件上限 |
+| `spring.servlet.multipart.max-request-size` | `25MB` | 上传请求总上限 |
 
 依赖说明：Flyway 10+ 把 MySQL 支持拆到独立模块，因此 pom 中同时包含
 `flyway-core` 与 `flyway-mysql`（版本由 `flyway.version=11.20.3` 覆盖，已验证 MySQL 9.4 及以下，覆盖 8.4）。
@@ -163,6 +167,16 @@ java -jar target/class-buddy-server-0.1.0.jar --spring.profiles.active=cloud
 | GET | `/api/checkin/records/{id}/chain` | 本班成员 | 重录链（按 round 升序）+ 每轮纠正 |
 | GET | `/api/checkin/weekly?classId=&weekStart=YYYY-MM-DD` | 本班成员 | 周报，返回周一至周日 7 天的任务数/应交/已交/缺交 |
 | GET | `/api/notifications?unreadOnly=true` | 登录 | 当前用户通知列表与未读数 |
+| POST | `/api/notifications/{id}/read` | 登录 | 标记自己的通知已读，返回最新通知；不存在/他人通知返回 404 |
+| POST | `/api/notifications/read-all` | 登录 | 标记全部未读，返回 `{updatedCount}` |
+| POST | `/api/homework/{id}/review` | ADMIN / 全局 TEACHER 且可访问该班 | 审批待审批作业，body `{"approve":true,"comment":"..."}`；通过通知本班学生，拒绝通知创建者；重复审批返回 409 |
+| GET | `/api/students/me` | STUDENT | 本人档案；非学生 403、档案不存在 404 |
+| PUT | `/api/students/me` | STUDENT | 更新本人 `studentNo` / `parentOpenids` |
+| GET | `/api/students/{id}` | 该班 staff / ADMIN | 查看学生档案 |
+| PUT | `/api/students/{id}` | 该班 staff / ADMIN | 更新学生档案 |
+| POST | `/api/files` | 登录 | multipart 参数 `file`，返回 `{url,fileName,contentType,size}` |
+| GET | `/api/files/{fileName}` | 登录 | 按 UUID 文件名读取图片/语音，拒绝路径穿越 |
+| GET | `/api/dashboard?classId=` | 登录 | staff/admin 返回班级、作业、待批改和打卡统计；学生返回待交作业、今日任务及连续打卡天数 |
 
 权限要点：
 
@@ -170,7 +184,14 @@ java -jar target/class-buddy-server-0.1.0.jar --spring.profiles.active=cloud
   `STUDENT` 只能读写自己的提交/打卡记录。
 - 重录要求父记录与本次的 `taskId / studentId / checkinDate` 一致；父记录被标记为 `superseded`；
   数据库唯一键 `(task_id, student_id, checkin_date, round)` 兜底，重复轮次返回 409。
-- 新作业发布、作业批改、发音纠正会写入 `notifications`。
+- 新作业发布、作业审批、作业批改、发音纠正会写入 `notifications`。审批仅允许 ADMIN 或全局 TEACHER，
+  助教即使负责创建作业也不能审批；仅 `pending_approval` 状态允许审批，通过为 `published`，拒绝为 `rejected`。
+- 学生家长 openid 最多 10 个，每个非空且不超过 128 字符，按首次出现顺序去重；学号不超过 32 字符。
+- 文件支持 JPEG/PNG/WebP 图片和 MP3/MP4/WAV/WebM/OGG 语音，最大 20MB，UUID 重命名，不信任客户端路径。
+  文件接口要求登录；图片/语音如需公开访问或小程序直链，应在网关另做受控访问策略。
+- 首页统计仅使用可访问班级；staff 不传 `classId` 时汇总，学生不传时仅一个可访问班级才自动选择，多个返回 400。
+  待批改为已提交未批改；今日/本周打卡只统计非 `superseded` 有效记录，本周按周一至今天；
+  连续天数按学生有效打卡日期去重，从今天（无今日记录则从昨天）向前计算，查询窗口为 366 天。
 
 ## 七、安全说明
 
@@ -190,7 +211,7 @@ java -jar target/class-buddy-server-0.1.0.jar --spring.profiles.active=cloud
 
 ```bash
 cd server
-mvn test      # 16 个测试
+mvn test      # 42 个测试
 mvn verify    # 编译 + 测试 + 打包可执行 jar
 ```
 
@@ -199,14 +220,20 @@ mvn verify    # 编译 + 测试 + 打包可执行 jar
 - `JwtTokenServiceTest`：短密钥拒绝、签发/解析往返、篡改令牌、过期令牌。
 - `WxLoginServiceTest`：未配置时 503 且**不发起 HTTP 调用**、正常 openid 解析、微信 errcode 透传 502。
 - `CheckinRoundsTest`：重录轮次边界（最多 3 轮）。
-- `ClassBuddyApplicationTests`：Spring 上下文加载 + MockMvc 冒烟（401、503、dev-login 签发 JWT、`/me`）。
-  该测试排除数据源/JPA/Flyway 自动配置并用 `@MockitoBean` 注入 Repository，因此**不需要本地 MySQL**。
+- `ClassBuddyApplicationTests`：Spring 上下文加载 + MockMvc 冒烟（401、503、dev-login、`/me`、审批参数校验、
+  学生档案校验、通知全部已读路由、文件路径穿越）。该测试排除数据源/JPA/Flyway 自动配置并用
+  `@MockitoBean` 注入 Repository，因此**不需要本地 MySQL**。
+- `HomeworkReviewTest`：审批通过/拒绝、助教/学生越权、非本班拒绝、重复审批冲突。
+- `NotificationReadTest`：本人已读、他人/不存在 404、全部已读计数。
+- `StudentServiceTest`：档案权限、家长 openid 去重顺序与数量/长度校验。
+- `StorageServiceTest`：UUID 命名、类型/空文件拒绝、路径穿越、目录创建。
+- `DashboardServiceTest`：多班汇总、班级权限、学生多班 400、待交作业与连续天数。
 
 ## 九、自检结果与限制
 
 已完成自检：
 
-- `mvn verify` 通过，16/16 测试通过，生成可执行 jar。
+- `mvn verify` 通过，42/42 测试通过，生成可执行 jar。
 - `V1__init.sql` 在隔离 MySQL 实例上实际执行成功：10 张表、全部 `utf8mb4_unicode_ci`、
   6 组唯一索引、JSON/ENUM/`round`/`is_read` 列类型正确。
 - 应用连接真实 MySQL 启动成功：Flyway 应用 V1、JPA 与全部 Repository 查询正常初始化、
@@ -221,7 +248,9 @@ mvn verify    # 编译 + 测试 + 打包可执行 jar
   临时实例版本为 Homebrew MySQL 9.6（Flyway 11.20.3 已验证至 9.4），未在字面上的 MySQL 8.4 上跑过；
   使用 compose 的 `mysql:8.4` 即为目标环境。
 - 未提供真实微信 `appid/secret`，因此未与微信服务器联调；代码路径通过 mock 测试与 503 分支验证。
-- `pending_approval` 作业目前只有发布与查询，审批通过（改为 `published`）的端点不在本次需求范围内。
-- 音频/图片以 URL 字符串 (`audio_url` / `image_urls`) 存储，文件上传与对象存储需另行接入。
-- 通知只提供 `GET` 列表，未提供“标记已读”端点；`is_read` 字段已在表中预留。
-- `students.parent_openids`（家长 openid 列表）已建表并映射，当前接口未暴露维护入口。
+- V2 迁移已提供，但本轮自动化测试使用 Mockito Repository，未连接真实 MySQL 验证 V2 DDL 及新增 JPQL 查询；
+  部署前应在目标 MySQL 8.4 备份库上执行 `mvn verify` 对应的迁移验证。
+- 文件为单机本地磁盘实现，多实例/容器部署必须换对象存储；`STORAGE_LOCAL_PATH` 必须指向持久化目录。
+- 首页连续天数查询限定 366 天窗口；本周统计为周一至今天的有效记录数，不是独立学生人数。
+- MockMvc 的编码路径穿越请求可能在 Servlet 容器路由阶段即被拒绝（400 空响应），未进入 Controller；
+  普通非法文件名由 `StorageService` 统一返回 ApiResponse 400。

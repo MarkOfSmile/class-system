@@ -15,4 +15,8 @@ public interface CheckinTaskRepository extends JpaRepository<CheckinTaskEntity, 
 
     @Query("select t from CheckinTaskEntity t where t.classId = :classId and t.status = :status")
     List<CheckinTaskEntity> findActiveByClass(@Param("classId") Long classId, @Param("status") String status);
+
+    @Query("select t from CheckinTaskEntity t where t.classId in :classIds and t.status = :status")
+    List<CheckinTaskEntity> findActiveByClassIds(@Param("classIds") Collection<Long> classIds,
+                                                 @Param("status") String status);
 }

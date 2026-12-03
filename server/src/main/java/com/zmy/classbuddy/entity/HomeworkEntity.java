@@ -42,6 +42,15 @@ public class HomeworkEntity {
     @Column(name = "status", length = 32, nullable = false)
     private String status;
 
+    @Column(name = "review_comment", length = 1000)
+    private String reviewComment;
+
+    @Column(name = "reviewed_by")
+    private Long reviewedBy;
+
+    @Column(name = "reviewed_at", columnDefinition = "DATETIME(3)")
+    private LocalDateTime reviewedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false, columnDefinition = "DATETIME(3)")
     private LocalDateTime createdAt;
 
@@ -125,6 +134,30 @@ public class HomeworkEntity {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getReviewComment() {
+        return reviewComment;
+    }
+
+    public void setReviewComment(String reviewComment) {
+        this.reviewComment = reviewComment;
+    }
+
+    public Long getReviewedBy() {
+        return reviewedBy;
+    }
+
+    public void setReviewedBy(Long reviewedBy) {
+        this.reviewedBy = reviewedBy;
+    }
+
+    public LocalDateTime getReviewedAt() {
+        return reviewedAt;
+    }
+
+    public void setReviewedAt(LocalDateTime reviewedAt) {
+        this.reviewedAt = reviewedAt;
     }
 
     public LocalDateTime getCreatedAt() {

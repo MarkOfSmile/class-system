@@ -18,6 +18,9 @@ public final class NotificationDtos {
         }
     }
 
+    public record ReadAllResponse(int updatedCount) {
+    }
+
     public record NotificationListResponse(long unreadCount, List<NotificationResponse> items) {
     }
 }

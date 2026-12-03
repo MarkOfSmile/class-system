@@ -16,4 +16,6 @@ public interface HomeworkRepository extends JpaRepository<HomeworkEntity, Long> 
     @Query("select h from HomeworkEntity h where h.classId in :classIds and h.status = :status order by h.createdAt desc")
     List<HomeworkEntity> findByClassIdsAndStatus(@Param("classIds") Collection<Long> classIds,
                                                  @Param("status") String status);
+
+    long countByClassIdInAndStatus(Collection<Long> classIds, String status);
 }

@@ -98,6 +98,31 @@ public class HomeworkService {
     }
 
     @Transactional
+    public HomeworkDtos.HomeworkResponse review(AuthUser user, Long homeworkId,
+                                                HomeworkDtos.ReviewHomeworkRequest request) {
+        if (user.role() != UserRole.ADMIN && user.role() != UserRole.TEACHER) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "仅管理员或老师可审批作业");
+        }
+        HomeworkEntity homework = findHomework(homeworkId);
+        accessControl.requireClassAccess(user, homework.getClassId());
+        if (!Status.PENDING_APPROVAL.equals(homework.getStatus())) {
+            throw new ApiException(HttpStatus.CONFLICT, "只有待审批作业可以审批");
+        }
+        homework.setStatus(Boolean.TRUE.equals(request.approve()) ? Status.PUBLISHED : Status.REJECTED);
+        homework.setReviewComment(request.comment());
+        homework.setReviewedBy(user.id());
+        homework.setReviewedAt(LocalDateTime.now());
+        HomeworkEntity saved = homeworkRepository.save(homework);
+        if (Boolean.TRUE.equals(request.approve())) {
+            notifyClassStudents(saved.getClassId(), "作业已通过审批：" + saved.getTitle(), saved.getContent());
+        } else {
+            notificationService.notify(saved.getCreatorId(), Status.HOMEWORK,
+                    "作业未通过审批：" + saved.getTitle(), saved.getReviewComment());
+        }
+        return HomeworkDtos.HomeworkResponse.from(saved);
+    }
+
+    @Transactional
     public HomeworkDtos.SubmissionResponse submit(AuthUser user, Long homeworkId,
                                                   HomeworkDtos.SubmitHomeworkRequest request) {
         if (user.role() != UserRole.STUDENT) {

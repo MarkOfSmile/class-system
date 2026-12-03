@@ -1,9 +1,11 @@
 package com.zmy.classbuddy.service;
 
+import com.zmy.classbuddy.common.ApiException;
 import com.zmy.classbuddy.dto.NotificationDtos;
 import com.zmy.classbuddy.entity.NotificationEntity;
 import com.zmy.classbuddy.repository.NotificationRepository;
 import com.zmy.classbuddy.security.AuthUser;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +31,19 @@ public class NotificationService {
         entity.setRead(false);
         entity.setCreatedAt(LocalDateTime.now());
         notificationRepository.save(entity);
+    }
+
+    @Transactional
+    public NotificationDtos.NotificationResponse read(AuthUser user, Long id) {
+        NotificationEntity entity = notificationRepository.findByUserIdAndId(user.id(), id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "通知不存在"));
+        entity.setRead(true);
+        return NotificationDtos.NotificationResponse.from(notificationRepository.save(entity));
+    }
+
+    @Transactional
+    public int readAll(AuthUser user) {
+        return notificationRepository.markAllRead(user.id());
     }
 
     @Transactional(readOnly = true)

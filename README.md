@@ -190,6 +190,7 @@ export DB_USERNAME='classbuddy'
 export DB_PASSWORD='your-password'
 export JWT_SECRET='at-least-32-byte-random-secret'
 export CORS_ALLOWED_ORIGINS='https://your-frontend-domain'
+export STORAGE_LOCAL_PATH='/var/lib/class-buddy/uploads'
 
 java -jar target/class-buddy-server-0.1.0.jar --spring.profiles.active=cloud
 ```
@@ -212,6 +213,12 @@ java -jar target/class-buddy-server-0.1.0.jar --spring.profiles.active=cloud
 | 打卡 | GET | `/api/checkin/records/{id}/chain` | 查询纠正链 |
 | 打卡 | GET | `/api/checkin/weekly` | 每周统计 |
 | 通知 | GET | `/api/notifications` | 消息列表 |
+| 通知 | POST | `/api/notifications/{id}/read`、`/api/notifications/read-all` | 标记本人通知已读 |
+| 作业 | POST | `/api/homework/{id}/review` | 管理员/老师审批助教作业 |
+| 学生 | GET/PUT | `/api/students/me` | 本人档案与家长信息 |
+| 学生 | GET/PUT | `/api/students/{id}` | 本班 staff/admin 维护学生档案 |
+| 文件 | POST/GET | `/api/files`、`/api/files/{fileName}` | 本地上传与读取图片/语音 |
+| 首页 | GET | `/api/dashboard?classId=` | 按角色返回首页统计 |
 
 完整说明见 [`server/README.md`](server/README.md)。
 
@@ -237,8 +244,9 @@ mvn clean verify
 
 - 当前线上 Web 版与本地 Java 后端使用不同数据源，尚未完成切换。
 - 原生小程序尚未接入云数据库。
-- 文件上传目前只保存 URL，尚未接入对象存储 STS。
-- 作业审批、通知已读、学生家长信息维护接口尚未实现。
+- 文件上传为本地磁盘基础实现，不支持多实例共享和容器持久化；生产多实例需替换为对象存储。
+- 系统服务部署必须将 `STORAGE_LOCAL_PATH` 配置到持久化目录并设置目录写权限。
+- 作业审批、通知已读、学生家长信息维护与首页统计已提供 Java API，前端尚未接入。
 - 正式上线前需要配置域名、HTTPS、ICP 备案及生产密钥。
 
 ## 许可证

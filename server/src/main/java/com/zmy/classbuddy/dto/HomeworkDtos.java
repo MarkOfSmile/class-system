@@ -24,13 +24,19 @@ public final class HomeworkDtos {
             @Size(max = 32) String submitType) {
     }
 
+    public record ReviewHomeworkRequest(@NotNull(message = "approve 不能为空") Boolean approve,
+                                        @Size(max = 1000) String comment) {
+    }
+
     public record HomeworkResponse(Long id, Long classId, Long creatorId, String title,
                                    String subject, String content, LocalDateTime deadlineAt,
-                                   String submitType, String status, LocalDateTime createdAt) {
+                                   String submitType, String status, LocalDateTime createdAt,
+                                   String reviewComment, Long reviewedBy, LocalDateTime reviewedAt) {
         public static HomeworkResponse from(HomeworkEntity entity) {
             return new HomeworkResponse(entity.getId(), entity.getClassId(), entity.getCreatorId(),
                     entity.getTitle(), entity.getSubject(), entity.getContent(), entity.getDeadlineAt(),
-                    entity.getSubmitType(), entity.getStatus(), entity.getCreatedAt());
+                    entity.getSubmitType(), entity.getStatus(), entity.getCreatedAt(),
+                    entity.getReviewComment(), entity.getReviewedBy(), entity.getReviewedAt());
         }
     }
 
