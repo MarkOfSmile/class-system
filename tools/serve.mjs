@@ -62,6 +62,6 @@ const server = createServer(async (req, res) => {
   }
 })
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`serving ${ROOT} on http://127.0.0.1:${PORT} (api -> ${API_HOST}:${API_PORT})`)
+server.listen(PORT, process.env.HOST || '127.0.0.1', () => {
+  console.log(`serving ${ROOT} on http://${process.env.HOST || '127.0.0.1'}:${PORT} (api -> ${API_HOST}:${API_PORT})`)
 })
