@@ -10,13 +10,14 @@ import Mine from '../pages/Mine'
 /* ============ 应用外壳：顶栏、页面路由、底部导航 ============ */
 export default function Shell({ role, profile, page, setPage, session, onRole, onSignOut, error }) {
   const tabs = useMemo(() => ({
-    admin: [['home', '首页'], ['classes', '班级'], ['users', '用户'], ['mine', '我的']],
+    admin: [['home', '首页'], ['homework', '作业'], ['classes', '班级'], ['users', '用户'], ['mine', '我的']],
     teacher: [['home', '首页'], ['homework', '作业'], ['checkin', '打卡'], ['stats', '统计'], ['mine', '我的']],
     assistant: [['home', '首页'], ['homework', '作业'], ['checkin', '打卡'], ['mine', '我的']],
     student: [['home', '首页'], ['homework', '作业'], ['checkin', '打卡'], ['mine', '我的']],
   })[role], [role])
 
-  useEffect(() => { if (!tabs.find(t => t[0] === page)) setPage('home') }, [role])
+  // 页面不在当前角色的导航里时回到首页（例如快捷入口跳到了没有权限的页）
+  useEffect(() => { if (!tabs.find(t => t[0] === page)) setPage('home') }, [role, page])
 
   return (
     <div className="app">
