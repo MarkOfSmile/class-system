@@ -19,14 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
 
+/** 作业写操作：发布、审批、提交、批改。 */
 @Service
-@Transactional(readOnly = true)
-public class HomeworkService {
+public class HomeworkCommandService {
 
+    private final HomeworkQueryService homeworkQueryService;
     private final HomeworkRepository homeworkRepository;
     private final HomeworkSubmissionRepository submissionRepository;
     private final StudentRepository studentRepository;
@@ -34,45 +32,20 @@ public class HomeworkService {
     private final NotificationService notificationService;
     private final AccessControl accessControl;
 
-    public HomeworkService(HomeworkRepository homeworkRepository,
-                           HomeworkSubmissionRepository submissionRepository,
-                           StudentRepository studentRepository,
-                           StudentDirectory studentDirectory,
-                           NotificationService notificationService,
-                           AccessControl accessControl) {
+    public HomeworkCommandService(HomeworkQueryService homeworkQueryService,
+                                  HomeworkRepository homeworkRepository,
+                                  HomeworkSubmissionRepository submissionRepository,
+                                  StudentRepository studentRepository,
+                                  StudentDirectory studentDirectory,
+                                  NotificationService notificationService,
+                                  AccessControl accessControl) {
+        this.homeworkQueryService = homeworkQueryService;
         this.homeworkRepository = homeworkRepository;
         this.submissionRepository = submissionRepository;
         this.studentRepository = studentRepository;
         this.studentDirectory = studentDirectory;
         this.notificationService = notificationService;
         this.accessControl = accessControl;
-    }
-
-    public List<HomeworkDtos.HomeworkResponse> list(AuthUser user, Long classId, String status) {
-        Set<Long> accessible = accessControl.accessibleClassIds(user);
-        if (classId != null && !accessible.contains(classId)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "无权查看该班级作业");
-        }
-        Set<Long> targets = classId == null ? accessible : Set.of(classId);
-        if (targets.isEmpty()) {
-            return List.of();
-        }
-        List<HomeworkEntity> items = StringUtils.hasText(status)
-                ? homeworkRepository.findByClassIdsAndStatus(targets, status.trim().toLowerCase(Locale.ROOT))
-                : homeworkRepository.findByClassIds(targets);
-        if (user.role() == UserRole.STUDENT) {
-            items = items.stream().filter(this::visibleToStudent).toList();
-        }
-        return items.stream().map(HomeworkDtos.HomeworkResponse::from).toList();
-    }
-
-    public HomeworkDtos.HomeworkResponse get(AuthUser user, Long homeworkId) {
-        HomeworkEntity homework = findHomework(homeworkId);
-        accessControl.requireClassAccess(user, homework.getClassId());
-        if (user.role() == UserRole.STUDENT && !visibleToStudent(homework)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "作业不存在或尚未发布");
-        }
-        return HomeworkDtos.HomeworkResponse.from(homework);
     }
 
     @Transactional
@@ -98,7 +71,7 @@ public class HomeworkService {
         if (user.role() != UserRole.ADMIN && user.role() != UserRole.TEACHER) {
             throw new ApiException(HttpStatus.FORBIDDEN, "仅管理员或老师可审批作业");
         }
-        HomeworkEntity homework = findHomework(homeworkId);
+        HomeworkEntity homework = homeworkQueryService.requireHomework(homeworkId);
         accessControl.requireClassAccess(user, homework.getClassId());
         homework.review(Boolean.TRUE.equals(request.approve()), user.id(), request.comment(), LocalDateTime.now());
         HomeworkEntity saved = homeworkRepository.save(homework);
@@ -117,7 +90,7 @@ public class HomeworkService {
         if (user.role() != UserRole.STUDENT) {
             throw new ApiException(HttpStatus.FORBIDDEN, "仅学生可提交作业");
         }
-        HomeworkEntity homework = findHomework(homeworkId);
+        HomeworkEntity homework = homeworkQueryService.requireHomework(homeworkId);
         accessControl.requireClassAccess(user, homework.getClassId());
         homework.checkSubmittable(LocalDateTime.now());
         StudentEntity student = studentDirectory.requireOrCreate(user.id(), homework.getClassId());
@@ -140,7 +113,7 @@ public class HomeworkService {
         accessControl.requireStaff(user);
         HomeworkSubmissionEntity submission = submissionRepository.findById(submissionId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "提交记录不存在"));
-        HomeworkEntity homework = findHomework(submission.getHomeworkId());
+        HomeworkEntity homework = homeworkQueryService.requireHomework(submission.getHomeworkId());
         accessControl.requireClassAccess(user, homework.getClassId());
 
         submission.grade(request.grade(), request.comment(), user.id(), LocalDateTime.now());
@@ -150,15 +123,6 @@ public class HomeworkService {
                 notificationService.notify(student.getUserId(), Status.GRADE,
                         "作业已批改：" + homework.getTitle(), "成绩：" + request.grade()));
         return HomeworkDtos.SubmissionResponse.from(saved);
-    }
-
-    private HomeworkEntity findHomework(Long homeworkId) {
-        return homeworkRepository.findById(homeworkId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "作业不存在"));
-    }
-
-    private boolean visibleToStudent(HomeworkEntity homework) {
-        return homework.isVisibleToStudent();
     }
 
     private void notifyClassStudents(Long classId, String title, String content) {

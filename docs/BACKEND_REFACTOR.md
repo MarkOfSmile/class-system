@@ -1,4 +1,4 @@
-# 后端重构评估
+# 前后端重构评估
 
 参考基线：`purchase/sourcing/sourcing-negotiation` 及其工程规范。
 
@@ -57,7 +57,7 @@ sourcing-negotiation-web
 - `HomeworkService` 只做权限校验、加载实体、调用领域方法、保存、发通知。
 - 保持现有 REST 接口、数据库结构和响应字段不变。
 
-### 阶段二：读写服务分离
+### 阶段二：读写服务分离（已实施）
 
 - 将 `HomeworkService` 拆为：
   - `HomeworkCommandService`：创建、审批、提交、批改
@@ -66,6 +66,8 @@ sourcing-negotiation-web
   - `CheckinCommandService`：建任务、打卡、重录、纠正
   - `CheckinQueryService`：任务、记录、纠正链、周统计
 - Controller 按读写分别注入，不改 URL。
+- 命令服务依赖查询服务获取已校验实体，依赖方向为 Controller → Command/Query → Repository。
+- 打卡任务和记录的状态流转下沉到实体方法，测试总数由 46 增加到 65。
 
 ### 阶段三：按业务模块整理包结构
 
@@ -96,6 +98,30 @@ com.zmy.classbuddy
 - 对外响应禁止直接返回 JPA 实体。
 - 领域异常统一使用业务异常类型，不把 HTTP 状态散落到实体。
 
+## 前端同步重构（已实施）
+
+原 `app/src/main.jsx` 同时包含登录、应用壳、四个页面、统计逻辑和云数据库访问，共 460 行。现已拆为：
+
+```text
+app/src/
+├── main.jsx                 # 仅应用启动
+├── App.jsx                  # 会话恢复、角色、页面切换
+├── api/
+│   ├── cloud.js             # 云服务客户端
+│   └── data.js              # 所有业务数据读写
+├── components/              # Login、Shell、Tag、Status、Empty、SectionTitle
+├── pages/                   # Home、Homework、Checkin、Stats、AdminList、Mine
+├── utils/date.js            # 日期与周范围
+├── constants.js             # 角色与展示常量
+└── style.css
+```
+
+约束：
+
+- 页面组件不直接调用 `cloud.database`，统一经 `api/data.js`。
+- 数据查询排序、limit、字段名和错误处理方式保持不变。
+- 本次只重构结构，不改变界面、文案和交互。
+
 ## 当前不做的重构
 
 - 不拆五个 Maven 模块。
@@ -105,9 +131,10 @@ com.zmy.classbuddy
 
 ## 验收标准
 
-阶段一完成后：
+阶段一、阶段二完成后：
 
 - 现有 API 路径和响应结构不变。
-- 42 个现有测试全部通过。
-- 作业审批、提交、批改的状态判断不再散落在 Service。
+- 65 个测试全部通过。
+- 作业审批、提交、批改、打卡重录的状态判断不再散落在 Service。
+- Controller 不再依赖旧的整体式 `HomeworkService` / `CheckinService`。
 - `mvn verify` 构建成功。

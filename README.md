@@ -69,8 +69,12 @@
 class-system/
 ├── app/                         # React Web 前端
 │   ├── src/
-│   │   ├── cloud.js             # 当前线上平台云服务客户端
-│   │   ├── main.jsx             # 页面与业务交互
+│   │   ├── main.jsx             # 应用启动入口
+│   │   ├── App.jsx              # 会话、角色与页面路由
+│   │   ├── api/                 # 云服务客户端与数据访问
+│   │   ├── components/          # 登录、应用壳与通用组件
+│   │   ├── pages/               # 首页、作业、打卡、统计、我的
+│   │   ├── utils/               # 日期与统计工具
 │   │   └── style.css            # 全局样式
 │   ├── package.json
 │   └── vite.config.js
@@ -239,7 +243,7 @@ mvn clean verify
 - [外网部署说明](server/deploy/README.md)：阿里云 ECS + RDS 部署
 - [开发贡献说明](docs/CONTRIBUTING.md)：分支、提交与开发规范
 - [安全说明](docs/SECURITY.md)：密钥、数据库与漏洞报告
-- [后端重构评估](docs/BACKEND_REFACTOR.md)：参考分层规范与分阶段重构方案
+- [前后端重构评估](docs/BACKEND_REFACTOR.md)：参考分层规范与分阶段重构方案
 
 ## 已知限制
 

@@ -10,7 +10,8 @@ import com.zmy.classbuddy.repository.HomeworkSubmissionRepository;
 import com.zmy.classbuddy.repository.StudentRepository;
 import com.zmy.classbuddy.security.AccessControl;
 import com.zmy.classbuddy.security.AuthUser;
-import com.zmy.classbuddy.service.HomeworkService;
+import com.zmy.classbuddy.service.HomeworkCommandService;
+import com.zmy.classbuddy.service.HomeworkQueryService;
 import com.zmy.classbuddy.service.NotificationService;
 import com.zmy.classbuddy.service.StudentDirectory;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,12 +47,14 @@ class HomeworkReviewTest {
     private NotificationService notificationService;
     @Mock
     private AccessControl accessControl;
-    private HomeworkService service;
+    private HomeworkQueryService queryService;
+    private HomeworkCommandService service;
 
     @BeforeEach
     void setUp() {
-        service = new HomeworkService(homeworkRepository, submissionRepository, studentRepository,
-                studentDirectory, notificationService, accessControl);
+        queryService = new HomeworkQueryService(homeworkRepository, accessControl);
+        service = new HomeworkCommandService(queryService, homeworkRepository, submissionRepository,
+                studentRepository, studentDirectory, notificationService, accessControl);
     }
 
     @Test

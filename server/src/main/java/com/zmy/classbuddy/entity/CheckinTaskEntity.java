@@ -1,5 +1,6 @@
 package com.zmy.classbuddy.entity;
 
+import com.zmy.classbuddy.common.Status;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -7,6 +8,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 
@@ -46,6 +48,38 @@ public class CheckinTaskEntity {
     private LocalDateTime createdAt;
 
     public CheckinTaskEntity() {
+    }
+
+    /**
+     * 创建打卡任务并填充默认值与初始状态。
+     *
+     * @param classId     班级 ID
+     * @param creatorId   创建人 ID
+     * @param title       任务标题
+     * @param taskType    任务类型，为空时默认 reading
+     * @param requirement 任务要求
+     * @param submitType  提交形式，为空时默认 audio
+     * @param cycle       周期，为空时默认 DAILY，统一大写
+     * @return 待保存的任务实体
+     */
+    public static CheckinTaskEntity create(Long classId, Long creatorId, String title, String taskType,
+                                           String requirement, String submitType, String cycle) {
+        CheckinTaskEntity task = new CheckinTaskEntity();
+        task.classId = classId;
+        task.creatorId = creatorId;
+        task.title = title;
+        task.taskType = StringUtils.hasText(taskType) ? taskType : "reading";
+        task.requirement = requirement;
+        task.submitType = StringUtils.hasText(submitType) ? submitType : "audio";
+        task.cycle = StringUtils.hasText(cycle) ? cycle.toUpperCase() : "DAILY";
+        task.status = Status.ACTIVE;
+        task.createdAt = LocalDateTime.now();
+        return task;
+    }
+
+    /** 任务是否处于可打卡的启用状态。 */
+    public boolean isActive() {
+        return Status.ACTIVE.equals(status);
     }
 
     @PrePersist

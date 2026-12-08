@@ -1,5 +1,6 @@
 package com.zmy.classbuddy.entity;
 
+import com.zmy.classbuddy.common.Status;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -51,6 +52,65 @@ public class CheckinRecordEntity {
     private LocalDateTime createdAt;
 
     public CheckinRecordEntity() {
+    }
+
+    /**
+     * 创建某轮打卡记录（尚未提交内容）。
+     *
+     * @param taskId         任务 ID
+     * @param studentId      学生 ID
+     * @param checkinDate    打卡日期
+     * @param parentRecordId 被重录的父记录 ID，首次打卡为 null
+     * @param round          轮次
+     * @return 待保存的记录实体
+     */
+    public static CheckinRecordEntity create(Long taskId, Long studentId, LocalDate checkinDate,
+                                             Long parentRecordId, int round) {
+        CheckinRecordEntity record = new CheckinRecordEntity();
+        record.taskId = taskId;
+        record.studentId = studentId;
+        record.checkinDate = checkinDate;
+        record.parentRecordId = parentRecordId;
+        record.round = round;
+        return record;
+    }
+
+    /**
+     * 首次提交打卡内容，状态置为 submitted。
+     *
+     * @param audioUrl  语音地址
+     * @param imageUrls 图片 URL 的 JSON 文本
+     * @param note      备注
+     * @param now       提交时间
+     */
+    public void submit(String audioUrl, String imageUrls, String note, LocalDateTime now) {
+        applySubmission(audioUrl, imageUrls, note, now);
+    }
+
+    /**
+     * 重录轮次提交新的打卡内容，状态置为 submitted。
+     * 轮次与父记录关系在建记录时已确定，这里只更新内容。
+     *
+     * @param audioUrl  语音地址
+     * @param imageUrls 图片 URL 的 JSON 文本
+     * @param note      备注
+     * @param now       提交时间
+     */
+    public void correct(String audioUrl, String imageUrls, String note, LocalDateTime now) {
+        applySubmission(audioUrl, imageUrls, note, now);
+    }
+
+    /** 被新一轮重录取代，状态置为 superseded。 */
+    public void supersede() {
+        this.status = Status.SUPERSEDED;
+    }
+
+    private void applySubmission(String audioUrl, String imageUrls, String note, LocalDateTime now) {
+        this.audioUrl = audioUrl;
+        this.imageUrls = imageUrls;
+        this.note = note;
+        this.status = Status.SUBMITTED;
+        this.createdAt = now;
     }
 
     @PrePersist

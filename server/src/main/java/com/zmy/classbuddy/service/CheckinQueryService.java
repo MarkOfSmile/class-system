@@ -1,14 +1,11 @@
 package com.zmy.classbuddy.service;
 
 import com.zmy.classbuddy.common.ApiException;
-import com.zmy.classbuddy.common.CheckinRounds;
-import com.zmy.classbuddy.common.JsonLists;
 import com.zmy.classbuddy.common.Status;
 import com.zmy.classbuddy.dto.CheckinDtos;
 import com.zmy.classbuddy.entity.CheckinRecordEntity;
 import com.zmy.classbuddy.entity.CheckinTaskEntity;
 import com.zmy.classbuddy.entity.PronunciationCorrectionEntity;
-import com.zmy.classbuddy.entity.StudentEntity;
 import com.zmy.classbuddy.entity.UserRole;
 import com.zmy.classbuddy.repository.CheckinRecordRepository;
 import com.zmy.classbuddy.repository.CheckinTaskRepository;
@@ -19,11 +16,9 @@ import com.zmy.classbuddy.security.AuthUser;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -31,31 +26,29 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/** 打卡只读查询：任务、记录、重录链、周报与实体查找。 */
 @Service
 @Transactional(readOnly = true)
-public class CheckinService {
+public class CheckinQueryService {
 
     private final CheckinTaskRepository taskRepository;
     private final CheckinRecordRepository recordRepository;
     private final PronunciationCorrectionRepository correctionRepository;
     private final StudentRepository studentRepository;
     private final StudentDirectory studentDirectory;
-    private final NotificationService notificationService;
     private final AccessControl accessControl;
 
-    public CheckinService(CheckinTaskRepository taskRepository,
-                          CheckinRecordRepository recordRepository,
-                          PronunciationCorrectionRepository correctionRepository,
-                          StudentRepository studentRepository,
-                          StudentDirectory studentDirectory,
-                          NotificationService notificationService,
-                          AccessControl accessControl) {
+    public CheckinQueryService(CheckinTaskRepository taskRepository,
+                               CheckinRecordRepository recordRepository,
+                               PronunciationCorrectionRepository correctionRepository,
+                               StudentRepository studentRepository,
+                               StudentDirectory studentDirectory,
+                               AccessControl accessControl) {
         this.taskRepository = taskRepository;
         this.recordRepository = recordRepository;
         this.correctionRepository = correctionRepository;
         this.studentRepository = studentRepository;
         this.studentDirectory = studentDirectory;
-        this.notificationService = notificationService;
         this.accessControl = accessControl;
     }
 
@@ -73,24 +66,8 @@ public class CheckinService {
                 .toList();
     }
 
-    @Transactional
-    public CheckinDtos.TaskResponse createTask(AuthUser user, CheckinDtos.CreateTaskRequest request) {
-        accessControl.requireClassManager(user, request.classId());
-        CheckinTaskEntity entity = new CheckinTaskEntity();
-        entity.setClassId(request.classId());
-        entity.setCreatorId(user.id());
-        entity.setTitle(request.title());
-        entity.setTaskType(StringUtils.hasText(request.taskType()) ? request.taskType() : "reading");
-        entity.setRequirement(request.requirement());
-        entity.setSubmitType(StringUtils.hasText(request.submitType()) ? request.submitType() : "audio");
-        entity.setCycle(StringUtils.hasText(request.cycle()) ? request.cycle().toUpperCase() : "DAILY");
-        entity.setStatus(Status.ACTIVE);
-        entity.setCreatedAt(LocalDateTime.now());
-        return CheckinDtos.TaskResponse.from(taskRepository.save(entity));
-    }
-
     public List<CheckinDtos.RecordResponse> listRecords(AuthUser user, Long taskId, LocalDate date) {
-        CheckinTaskEntity task = findTask(taskId);
+        CheckinTaskEntity task = requireTask(taskId);
         accessControl.requireClassAccess(user, task.getClassId());
         List<CheckinRecordEntity> records = date == null
                 ? recordRepository.findByTask(taskId)
@@ -107,80 +84,9 @@ public class CheckinService {
         return records.stream().map(CheckinDtos.RecordResponse::from).toList();
     }
 
-    @Transactional
-    public CheckinDtos.RecordResponse createRecord(AuthUser user, CheckinDtos.CreateRecordRequest request) {
-        if (user.role() != UserRole.STUDENT) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "仅学生可提交打卡记录");
-        }
-        CheckinTaskEntity task = findTask(request.taskId());
-        accessControl.requireClassAccess(user, task.getClassId());
-        if (!Status.ACTIVE.equals(task.getStatus())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "打卡任务已关闭");
-        }
-        LocalDate date = request.checkinDate() == null ? LocalDate.now() : request.checkinDate();
-        StudentEntity student = studentDirectory.requireOrCreate(user.id(), task.getClassId());
-
-        int round;
-        Long parentRecordId = request.parentRecordId();
-        if (parentRecordId == null) {
-            round = CheckinRounds.firstRound();
-        } else {
-            CheckinRecordEntity parent = recordRepository.findById(parentRecordId)
-                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "父记录不存在"));
-            if (!Objects.equals(parent.getTaskId(), task.getId())
-                    || !Objects.equals(parent.getStudentId(), student.getId())
-                    || !Objects.equals(parent.getCheckinDate(), date)) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "父记录与本次打卡的任务/学生/日期不匹配");
-            }
-            round = CheckinRounds.nextRound(parent.getRound());
-            parent.setStatus(Status.SUPERSEDED);
-            recordRepository.save(parent);
-        }
-        if (recordRepository.findByKey(task.getId(), student.getId(), date, round).isPresent()) {
-            throw new ApiException(HttpStatus.CONFLICT, "该轮打卡记录已存在");
-        }
-
-        CheckinRecordEntity entity = new CheckinRecordEntity();
-        entity.setTaskId(task.getId());
-        entity.setStudentId(student.getId());
-        entity.setCheckinDate(date);
-        entity.setAudioUrl(request.audioUrl());
-        entity.setImageUrls(JsonLists.toJson(request.imageUrls()));
-        entity.setNote(request.note());
-        entity.setParentRecordId(parentRecordId);
-        entity.setRound(round);
-        entity.setStatus(Status.SUBMITTED);
-        entity.setCreatedAt(LocalDateTime.now());
-        return CheckinDtos.RecordResponse.from(recordRepository.save(entity));
-    }
-
-    @Transactional
-    public CheckinDtos.CorrectionResponse addCorrection(AuthUser user, Long recordId,
-                                                        CheckinDtos.CreateCorrectionRequest request) {
-        CheckinRecordEntity record = findRecord(recordId);
-        CheckinTaskEntity task = findTask(record.getTaskId());
-        accessControl.requireStaff(user);
-        accessControl.requireClassAccess(user, task.getClassId());
-
-        PronunciationCorrectionEntity entity = new PronunciationCorrectionEntity();
-        entity.setRecordId(record.getId());
-        entity.setCorrectorId(user.id());
-        entity.setAudioUrl(request.audioUrl());
-        entity.setTip(request.tip());
-        entity.setRound(record.getRound());
-        entity.setRead(false);
-        entity.setCreatedAt(LocalDateTime.now());
-        PronunciationCorrectionEntity saved = correctionRepository.save(entity);
-
-        studentRepository.findById(record.getStudentId()).ifPresent(student ->
-                notificationService.notify(student.getUserId(), Status.CORRECTION,
-                        "收到一条发音纠正", request.tip()));
-        return CheckinDtos.CorrectionResponse.from(saved);
-    }
-
     public CheckinDtos.ChainResponse chain(AuthUser user, Long recordId) {
-        CheckinRecordEntity current = findRecord(recordId);
-        CheckinTaskEntity task = findTask(current.getTaskId());
+        CheckinRecordEntity current = requireRecord(recordId);
+        CheckinTaskEntity task = requireTask(current.getTaskId());
         accessControl.requireClassAccess(user, task.getClassId());
         if (user.role() == UserRole.STUDENT) {
             Long studentId = studentDirectory.findStudentId(user.id())
@@ -251,13 +157,21 @@ public class CheckinService {
         return new CheckinDtos.WeeklyResponse(classId, start, end, studentCount, days);
     }
 
-    private CheckinTaskEntity findTask(Long taskId) {
+    /** 查找打卡任务，不存在时 404；供命令服务复用。 */
+    public CheckinTaskEntity requireTask(Long taskId) {
         return taskRepository.findById(taskId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "打卡任务不存在"));
     }
 
-    private CheckinRecordEntity findRecord(Long recordId) {
+    /** 查找打卡记录，不存在时 404；供命令服务复用。 */
+    public CheckinRecordEntity requireRecord(Long recordId) {
         return recordRepository.findById(recordId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "打卡记录不存在"));
+    }
+
+    /** 查找重录父记录，不存在时 404（沿用“父记录不存在”语义）；供命令服务复用。 */
+    public CheckinRecordEntity requireParentRecord(Long parentRecordId) {
+        return recordRepository.findById(parentRecordId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "父记录不存在"));
     }
 }

@@ -4,7 +4,8 @@ import com.zmy.classbuddy.common.ApiResponse;
 import com.zmy.classbuddy.dto.CheckinDtos;
 import com.zmy.classbuddy.security.AuthUser;
 import com.zmy.classbuddy.security.CurrentUser;
-import com.zmy.classbuddy.service.CheckinService;
+import com.zmy.classbuddy.service.CheckinCommandService;
+import com.zmy.classbuddy.service.CheckinQueryService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,24 +23,27 @@ import java.util.List;
 @RequestMapping("/api/checkin")
 public class CheckinController {
 
-    private final CheckinService checkinService;
+    private final CheckinQueryService checkinQueryService;
+    private final CheckinCommandService checkinCommandService;
 
-    public CheckinController(CheckinService checkinService) {
-        this.checkinService = checkinService;
+    public CheckinController(CheckinQueryService checkinQueryService,
+                             CheckinCommandService checkinCommandService) {
+        this.checkinQueryService = checkinQueryService;
+        this.checkinCommandService = checkinCommandService;
     }
 
     @GetMapping("/tasks")
     public ApiResponse<List<CheckinDtos.TaskResponse>> tasks(
             @CurrentUser AuthUser user,
             @RequestParam(required = false) Long classId) {
-        return ApiResponse.ok(checkinService.listTasks(user, classId));
+        return ApiResponse.ok(checkinQueryService.listTasks(user, classId));
     }
 
     @PostMapping("/tasks")
     public ApiResponse<CheckinDtos.TaskResponse> createTask(
             @CurrentUser AuthUser user,
             @Valid @RequestBody CheckinDtos.CreateTaskRequest request) {
-        return ApiResponse.ok(checkinService.createTask(user, request));
+        return ApiResponse.ok(checkinCommandService.createTask(user, request));
     }
 
     @GetMapping("/tasks/{id}/records")
@@ -48,14 +52,14 @@ public class CheckinController {
             @PathVariable Long id,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return ApiResponse.ok(checkinService.listRecords(user, id, date));
+        return ApiResponse.ok(checkinQueryService.listRecords(user, id, date));
     }
 
     @PostMapping("/records")
     public ApiResponse<CheckinDtos.RecordResponse> createRecord(
             @CurrentUser AuthUser user,
             @Valid @RequestBody CheckinDtos.CreateRecordRequest request) {
-        return ApiResponse.ok(checkinService.createRecord(user, request));
+        return ApiResponse.ok(checkinCommandService.createRecord(user, request));
     }
 
     @PostMapping("/records/{id}/corrections")
@@ -63,13 +67,13 @@ public class CheckinController {
             @CurrentUser AuthUser user,
             @PathVariable Long id,
             @Valid @RequestBody CheckinDtos.CreateCorrectionRequest request) {
-        return ApiResponse.ok(checkinService.addCorrection(user, id, request));
+        return ApiResponse.ok(checkinCommandService.addCorrection(user, id, request));
     }
 
     @GetMapping("/records/{id}/chain")
     public ApiResponse<CheckinDtos.ChainResponse> chain(@CurrentUser AuthUser user,
                                                         @PathVariable Long id) {
-        return ApiResponse.ok(checkinService.chain(user, id));
+        return ApiResponse.ok(checkinQueryService.chain(user, id));
     }
 
     @GetMapping("/weekly")
@@ -78,6 +82,6 @@ public class CheckinController {
             @RequestParam Long classId,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate weekStart) {
-        return ApiResponse.ok(checkinService.weekly(user, classId, weekStart));
+        return ApiResponse.ok(checkinQueryService.weekly(user, classId, weekStart));
     }
 }

@@ -123,6 +123,24 @@ java -jar target/class-buddy-server-0.1.0.jar --spring.profiles.active=cloud
 3. 示例使用 `sslMode=REQUIRED` 加密连接；生产环境建议下载 RDS CA 证书并改用 `sslMode=VERIFY_IDENTITY` 验证服务器证书。
 4. 后端部署到与 RDS 相同的阿里云 VPC 内网时，使用内网地址，性能和安全性更好。
 
+## 分层架构（Cmd/Query）
+
+`controller` 只依赖服务并负责 HTTP/DTO 转换，不直接注入 Repository；权限判断集中在
+`security.AccessControl`，业务规则尽量下沉到实体。作业与打卡按读写职责拆分：
+
+| 领域 | 查询服务（类级 `@Transactional(readOnly = true)`） | 命令服务（写方法单独 `@Transactional`） |
+| --- | --- | --- |
+| 作业 | `HomeworkQueryService`：`list`、`get`、`requireHomework` | `HomeworkCommandService`：`create`、`review`、`submit`、`grade` |
+| 打卡 | `CheckinQueryService`：`listTasks`、`listRecords`、`chain`、`weekly`、`requireTask/requireRecord/requireParentRecord` | `CheckinCommandService`：`createTask`、`createRecord`、`addCorrection` |
+
+- 命令服务通过查询服务获取已校验实体（`requireHomework` / `requireTask` / `requireRecord`），
+  不重复实现查询与 404 语义；依赖方向固定为 Controller → Command/Query → Repository，
+  Command → Query，不存在循环依赖。
+- 通知仍由命令服务在写操作后触发（发布、审批、批改、发音纠正）；REST 路径、请求/响应字段与权限行为保持不变。
+- 领域行为在实体中：`HomeworkEntity.create/review/checkSubmittable/isVisibleToStudent`、
+  `CheckinTaskEntity.create/isActive`、`CheckinRecordEntity.create/submit/correct/supersede`；
+  `CheckinRounds` 的重录轮次规则不变。
+
 ## 五、统一响应与错误码
 
 成功：`{"code":200,"message":"ok","data":{...}}`；失败：`{"code":<HTTP状态码>,"message":"...","data":null}`。
@@ -211,7 +229,7 @@ java -jar target/class-buddy-server-0.1.0.jar --spring.profiles.active=cloud
 
 ```bash
 cd server
-mvn test      # 42 个测试
+mvn test      # 65 个测试
 mvn verify    # 编译 + 测试 + 打包可执行 jar
 ```
 
@@ -224,6 +242,9 @@ mvn verify    # 编译 + 测试 + 打包可执行 jar
   学生档案校验、通知全部已读路由、文件路径穿越）。该测试排除数据源/JPA/Flyway 自动配置并用
   `@MockitoBean` 注入 Repository，因此**不需要本地 MySQL**。
 - `HomeworkReviewTest`：审批通过/拒绝、助教/学生越权、非本班拒绝、重复审批冲突。
+- `CheckinDomainTest`：任务工厂默认值与周期大写、`isActive`、记录 `submit/correct/supersede` 状态流转。
+- `CheckinQueryServiceTest`：任务列表班级权限、空可访问班级、学生记录过滤、任务/父记录 404 语义、周报参数校验。
+- `CheckinCommandServiceTest`：建任务默认值、非学生拒绝、关闭任务拒绝、首轮提交、重录轮次 +1 与父记录 superseded、父记录归属校验、纠正通知。
 - `NotificationReadTest`：本人已读、他人/不存在 404、全部已读计数。
 - `StudentServiceTest`：档案权限、家长 openid 去重顺序与数量/长度校验。
 - `StorageServiceTest`：UUID 命名、类型/空文件拒绝、路径穿越、目录创建。
@@ -233,7 +254,7 @@ mvn verify    # 编译 + 测试 + 打包可执行 jar
 
 已完成自检：
 
-- `mvn verify` 通过，42/42 测试通过，生成可执行 jar。
+- `mvn verify` 通过，65/65 测试通过，生成可执行 jar。
 - `V1__init.sql` 在隔离 MySQL 实例上实际执行成功：10 张表、全部 `utf8mb4_unicode_ci`、
   6 组唯一索引、JSON/ENUM/`round`/`is_read` 列类型正确。
 - 应用连接真实 MySQL 启动成功：Flyway 应用 V1、JPA 与全部 Repository 查询正常初始化、
