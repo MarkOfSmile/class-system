@@ -45,7 +45,7 @@ public class DashboardService {
         this.recordRepository = recordRepository;
     }
 
-    public Object get(AuthUser user, Long classId) {
+    public DashboardDtos.DashboardResponse get(AuthUser user, Long classId) {
         Set<Long> accessible = accessControl.accessibleClassIds(user);
         if (classId != null && !accessible.contains(classId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "无权访问该班级");

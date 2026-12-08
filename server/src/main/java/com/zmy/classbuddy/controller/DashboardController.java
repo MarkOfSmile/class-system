@@ -1,6 +1,7 @@
 package com.zmy.classbuddy.controller;
 
 import com.zmy.classbuddy.common.ApiResponse;
+import com.zmy.classbuddy.dto.DashboardDtos;
 import com.zmy.classbuddy.security.AuthUser;
 import com.zmy.classbuddy.security.CurrentUser;
 import com.zmy.classbuddy.service.DashboardService;
@@ -20,7 +21,7 @@ public class DashboardController {
     }
 
     @GetMapping
-    public ApiResponse<Object> get(@CurrentUser AuthUser user,
+    public ApiResponse<DashboardDtos.DashboardResponse> get(@CurrentUser AuthUser user,
                                    @RequestParam(required = false) Long classId) {
         return ApiResponse.ok(dashboardService.get(user, classId));
     }

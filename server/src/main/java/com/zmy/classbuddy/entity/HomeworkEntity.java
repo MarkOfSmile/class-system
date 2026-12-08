@@ -1,5 +1,7 @@
 package com.zmy.classbuddy.entity;
 
+import com.zmy.classbuddy.common.ApiException;
+import com.zmy.classbuddy.common.Status;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -7,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
 
@@ -55,6 +58,75 @@ public class HomeworkEntity {
     private LocalDateTime createdAt;
 
     public HomeworkEntity() {
+    }
+
+    /**
+     * 创建作业，并根据发布人身份决定初始状态。
+     *
+     * @param classId         班级 ID
+     * @param creatorId       创建人 ID
+     * @param title           作业标题
+     * @param subject         科目
+     * @param content         作业内容
+     * @param deadlineAt      截止时间
+     * @param submitType      提交形式
+     * @param requiresApproval 是否需要老师审批
+     * @return 待保存的作业实体
+     */
+    public static HomeworkEntity create(Long classId, Long creatorId, String title, String subject,
+                                        String content, LocalDateTime deadlineAt, String submitType,
+                                        boolean requiresApproval) {
+        HomeworkEntity homework = new HomeworkEntity();
+        homework.classId = classId;
+        homework.creatorId = creatorId;
+        homework.title = title;
+        homework.subject = subject;
+        homework.content = content;
+        homework.deadlineAt = deadlineAt;
+        homework.submitType = submitType;
+        homework.status = requiresApproval ? Status.PENDING_APPROVAL : Status.PUBLISHED;
+        return homework;
+    }
+
+    /**
+     * 审批作业。只有待审批状态可以流转，避免重复审批。
+     *
+     * @param approve    是否通过
+     * @param reviewerId 审批人 ID
+     * @param comment    审批意见
+     * @param reviewedAt 审批时间
+     */
+    public void review(boolean approve, Long reviewerId, String comment, LocalDateTime reviewedAt) {
+        if (!Status.PENDING_APPROVAL.equals(status)) {
+            throw new ApiException(HttpStatus.CONFLICT, "只有待审批作业可以审批");
+        }
+        this.status = approve ? Status.PUBLISHED : Status.REJECTED;
+        this.reviewComment = comment;
+        this.reviewedBy = reviewerId;
+        this.reviewedAt = reviewedAt;
+    }
+
+    /**
+     * 校验当前作业是否允许学生提交。
+     *
+     * @param now 当前时间
+     */
+    public void checkSubmittable(LocalDateTime now) {
+        if (!Status.PUBLISHED.equals(status)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "作业当前不可提交");
+        }
+        if (deadlineAt != null && now.isAfter(deadlineAt)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "作业已截止，无法提交");
+        }
+    }
+
+    /**
+     * 判断作业是否对学生可见。
+     *
+     * @return 已发布或已关闭时可见
+     */
+    public boolean isVisibleToStudent() {
+        return Status.PUBLISHED.equals(status) || Status.CLOSED.equals(status);
     }
 
     @PrePersist

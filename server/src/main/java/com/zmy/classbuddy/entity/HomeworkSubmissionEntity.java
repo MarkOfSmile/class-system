@@ -1,5 +1,6 @@
 package com.zmy.classbuddy.entity;
 
+import com.zmy.classbuddy.common.Status;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -49,6 +50,40 @@ public class HomeworkSubmissionEntity {
     private LocalDateTime gradedAt;
 
     public HomeworkSubmissionEntity() {
+    }
+
+    /**
+     * 提交或重新提交作业，重置上一轮批改结果。
+     *
+     * @param content   文字内容
+     * @param imageUrls 图片 URL 的 JSON 文本
+     * @param now       提交时间
+     */
+    public void submit(String content, String imageUrls, LocalDateTime now) {
+        this.content = content;
+        this.imageUrls = imageUrls;
+        this.status = Status.SUBMITTED;
+        this.submittedAt = now;
+        this.grade = null;
+        this.comment = null;
+        this.gradedBy = null;
+        this.gradedAt = null;
+    }
+
+    /**
+     * 批改作业并记录批改人。
+     *
+     * @param grade    等级
+     * @param comment  评语
+     * @param gradedBy 批改人 ID
+     * @param now      批改时间
+     */
+    public void grade(String grade, String comment, Long gradedBy, LocalDateTime now) {
+        this.grade = grade;
+        this.comment = comment;
+        this.gradedBy = gradedBy;
+        this.gradedAt = now;
+        this.status = Status.GRADED;
     }
 
     public Long getId() {

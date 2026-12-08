@@ -239,6 +239,7 @@ mvn clean verify
 - [外网部署说明](server/deploy/README.md)：阿里云 ECS + RDS 部署
 - [开发贡献说明](docs/CONTRIBUTING.md)：分支、提交与开发规范
 - [安全说明](docs/SECURITY.md)：密钥、数据库与漏洞报告
+- [后端重构评估](docs/BACKEND_REFACTOR.md)：参考分层规范与分阶段重构方案
 
 ## 已知限制
 

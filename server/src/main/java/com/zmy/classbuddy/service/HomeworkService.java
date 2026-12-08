@@ -78,16 +78,11 @@ public class HomeworkService {
     @Transactional
     public HomeworkDtos.HomeworkResponse create(AuthUser user, HomeworkDtos.CreateHomeworkRequest request) {
         accessControl.requireClassManager(user, request.classId());
-        HomeworkEntity entity = new HomeworkEntity();
-        entity.setClassId(request.classId());
-        entity.setCreatorId(user.id());
-        entity.setTitle(request.title());
-        entity.setSubject(request.subject());
-        entity.setContent(request.content());
-        entity.setDeadlineAt(request.deadlineAt());
-        entity.setSubmitType(StringUtils.hasText(request.submitType()) ? request.submitType() : "text_image");
+        String submitType = StringUtils.hasText(request.submitType()) ? request.submitType() : "text_image";
         // 助教发布的作业需审核，老师/管理员直接发布
-        entity.setStatus(user.role() == UserRole.ASSISTANT ? Status.PENDING_APPROVAL : Status.PUBLISHED);
+        HomeworkEntity entity = HomeworkEntity.create(request.classId(), user.id(), request.title(),
+                request.subject(), request.content(), request.deadlineAt(), submitType,
+                user.role() == UserRole.ASSISTANT);
         entity.setCreatedAt(LocalDateTime.now());
         HomeworkEntity saved = homeworkRepository.save(entity);
 
@@ -105,13 +100,7 @@ public class HomeworkService {
         }
         HomeworkEntity homework = findHomework(homeworkId);
         accessControl.requireClassAccess(user, homework.getClassId());
-        if (!Status.PENDING_APPROVAL.equals(homework.getStatus())) {
-            throw new ApiException(HttpStatus.CONFLICT, "只有待审批作业可以审批");
-        }
-        homework.setStatus(Boolean.TRUE.equals(request.approve()) ? Status.PUBLISHED : Status.REJECTED);
-        homework.setReviewComment(request.comment());
-        homework.setReviewedBy(user.id());
-        homework.setReviewedAt(LocalDateTime.now());
+        homework.review(Boolean.TRUE.equals(request.approve()), user.id(), request.comment(), LocalDateTime.now());
         HomeworkEntity saved = homeworkRepository.save(homework);
         if (Boolean.TRUE.equals(request.approve())) {
             notifyClassStudents(saved.getClassId(), "作业已通过审批：" + saved.getTitle(), saved.getContent());
@@ -130,12 +119,7 @@ public class HomeworkService {
         }
         HomeworkEntity homework = findHomework(homeworkId);
         accessControl.requireClassAccess(user, homework.getClassId());
-        if (!Status.PUBLISHED.equals(homework.getStatus())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "作业当前不可提交");
-        }
-        if (homework.getDeadlineAt() != null && LocalDateTime.now().isAfter(homework.getDeadlineAt())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "作业已截止，无法提交");
-        }
+        homework.checkSubmittable(LocalDateTime.now());
         StudentEntity student = studentDirectory.requireOrCreate(user.id(), homework.getClassId());
         HomeworkSubmissionEntity submission = submissionRepository
                 .findByHomeworkAndStudent(homework.getId(), student.getId())
@@ -145,14 +129,7 @@ public class HomeworkService {
                     created.setStudentId(student.getId());
                     return created;
                 });
-        submission.setContent(request.content());
-        submission.setImageUrls(JsonLists.toJson(request.imageUrls()));
-        submission.setStatus(Status.SUBMITTED);
-        submission.setSubmittedAt(LocalDateTime.now());
-        submission.setGrade(null);
-        submission.setComment(null);
-        submission.setGradedBy(null);
-        submission.setGradedAt(null);
+        submission.submit(request.content(), JsonLists.toJson(request.imageUrls()), LocalDateTime.now());
         HomeworkSubmissionEntity saved = submissionRepository.save(submission);
         return HomeworkDtos.SubmissionResponse.from(saved);
     }
@@ -166,11 +143,7 @@ public class HomeworkService {
         HomeworkEntity homework = findHomework(submission.getHomeworkId());
         accessControl.requireClassAccess(user, homework.getClassId());
 
-        submission.setGrade(request.grade());
-        submission.setComment(request.comment());
-        submission.setGradedBy(user.id());
-        submission.setGradedAt(LocalDateTime.now());
-        submission.setStatus(Status.GRADED);
+        submission.grade(request.grade(), request.comment(), user.id(), LocalDateTime.now());
         HomeworkSubmissionEntity saved = submissionRepository.save(submission);
 
         studentRepository.findById(submission.getStudentId()).ifPresent(student ->
@@ -185,7 +158,7 @@ public class HomeworkService {
     }
 
     private boolean visibleToStudent(HomeworkEntity homework) {
-        return Status.PUBLISHED.equals(homework.getStatus()) || Status.CLOSED.equals(homework.getStatus());
+        return homework.isVisibleToStudent();
     }
 
     private void notifyClassStudents(Long classId, String title, String content) {
