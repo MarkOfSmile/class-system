@@ -1,5 +1,56 @@
 # 外网部署说明
 
+两种方式，任选其一：
+
+- **一键部署（推荐）**：`bootstrap.sh`，自动装 JDK/Nginx/MySQL、建库、装程序、配开机自启，适合单机全栈
+- **手工部署**：`install.sh`，适合数据库用阿里云 RDS、或已有 Nginx/JDK 的环境
+
+---
+
+# 方式一：一键部署（单机装 MySQL）
+
+目标：一台 ECS 上同时跑 MySQL + Java + Nginx，`http://IP` 直接访问。
+
+## 1. 买机器
+
+| 项目 | 建议值 |
+| --- | --- |
+| 规格 | 2 核 2G 起（轻量应用服务器够用） |
+| 镜像 | Ubuntu 24.04 LTS（或 22.04） |
+| 带宽 | 3M 起 |
+| 防火墙/安全组 | 放行 TCP 22（限你的 IP）、TCP 80（0.0.0.0/0） |
+
+> 轻量应用服务器的防火墙在「轻量控制台 → 防火墙」，不在 ECS 安全组里。
+
+## 2. 上传并执行
+
+```bash
+# 本地
+scp class-buddy-deploy.tar.gz root@服务器IP:/root/
+
+# 服务器
+cd /root && tar xzf class-buddy-deploy.tar.gz -C /root/deploy
+cd /root/deploy && sudo bash bootstrap.sh
+```
+
+脚本会自动生成数据库密码和 JWT 密钥写入 `/etc/class-buddy.env`（权限 600），可重复执行。
+
+## 3. 结果
+
+```text
+http://服务器IP          前端登录页
+admin / admin            管理员
+teacher / 111111         老师
+student / 111111         学生
+```
+
+建好真实账号并改密后，把 `/etc/class-buddy.env` 里的 `SEED_DEMO_DATA` 和
+`ALLOW_DEFAULT_PASSWORD` 改为 `false`，`systemctl restart class-buddy-server`。
+
+---
+
+# 方式二：手工部署（外部 RDS + 已有环境）
+
 目标架构：阿里云 RDS MySQL + 阿里云服务器（systemd 运行 Java）+ Nginx 反向代理。
 
 ## 1. 前置条件
