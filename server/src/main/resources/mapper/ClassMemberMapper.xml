@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zmy.classbuddy.mapper.ClassMemberMapper">
+
+    <resultMap id="ClassMemberMap" type="ClassMemberEntity">
+        <id column="id" property="id"/>
+        <result column="class_id" property="classId"/>
+        <result column="user_id" property="userId"/>
+        <result column="role_in_class" property="roleInClass"/>
+        <result column="status" property="status"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, class_id, user_id, role_in_class, status
+    </sql>
+
+    <select id="findActiveByUser" resultMap="ClassMemberMap">
+        select <include refid="Base_Column_List"/>
+        from class_members
+        where user_id = #{userId}
+          and status = #{status}
+        order by class_id desc
+    </select>
+
+    <select id="findActiveByClass" resultMap="ClassMemberMap">
+        select <include refid="Base_Column_List"/>
+        from class_members
+        where class_id = #{classId}
+          and status = #{status}
+        order by id asc
+    </select>
+
+    <select id="findByClassAndUser" resultMap="ClassMemberMap">
+        select <include refid="Base_Column_List"/>
+        from class_members
+        where class_id = #{classId}
+          and user_id = #{userId}
+        limit 1
+    </select>
+
+    <select id="findActiveByClassAndUser" resultMap="ClassMemberMap">
+        select <include refid="Base_Column_List"/>
+        from class_members
+        where class_id = #{classId}
+          and user_id = #{userId}
+          and status = #{status}
+        limit 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into class_members (class_id, user_id, role_in_class, status)
+        values (#{classId}, #{userId}, #{roleInClass}, #{status})
+    </insert>
+
+    <update id="updateById">
+        update class_members
+        set class_id      = #{classId},
+            user_id       = #{userId},
+            role_in_class = #{roleInClass},
+            status        = #{status}
+        where id = #{id}
+    </update>
+
+    <delete id="deleteByClassIdAndUserId">
+        delete
+        from class_members
+        where class_id = #{classId}
+          and user_id = #{userId}
+    </delete>
+
+</mapper>

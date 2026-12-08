@@ -6,8 +6,8 @@ import com.zmy.classbuddy.entity.ClassEntity;
 import com.zmy.classbuddy.entity.ClassMemberEntity;
 import com.zmy.classbuddy.entity.ClassRole;
 import com.zmy.classbuddy.entity.UserRole;
-import com.zmy.classbuddy.repository.ClassMemberRepository;
-import com.zmy.classbuddy.repository.ClassRepository;
+import com.zmy.classbuddy.mapper.ClassMemberMapper;
+import com.zmy.classbuddy.mapper.ClassMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -19,21 +19,21 @@ import java.util.stream.Collectors;
 @Component
 public class AccessControl {
 
-    private final ClassRepository classRepository;
-    private final ClassMemberRepository classMemberRepository;
+    private final ClassMapper classMapper;
+    private final ClassMemberMapper classMemberMapper;
 
-    public AccessControl(ClassRepository classRepository, ClassMemberRepository classMemberRepository) {
-        this.classRepository = classRepository;
-        this.classMemberRepository = classMemberRepository;
+    public AccessControl(ClassMapper classMapper, ClassMemberMapper classMemberMapper) {
+        this.classMapper = classMapper;
+        this.classMemberMapper = classMemberMapper;
     }
 
     public Set<Long> accessibleClassIds(AuthUser user) {
         if (user.role() == UserRole.ADMIN) {
-            return classRepository.findAll().stream()
+            return classMapper.selectAll().stream()
                     .map(ClassEntity::getId)
                     .collect(Collectors.toSet());
         }
-        return classMemberRepository.findActiveByUser(user.id(), Status.ACTIVE).stream()
+        return classMemberMapper.findActiveByUser(user.id(), Status.ACTIVE).stream()
                 .map(ClassMemberEntity::getClassId)
                 .collect(Collectors.toSet());
     }
@@ -64,7 +64,7 @@ public class AccessControl {
         if (user.role() == UserRole.STUDENT) {
             throw new ApiException(HttpStatus.FORBIDDEN, "学生无权管理班级内容");
         }
-        ClassMemberEntity membership = classMemberRepository
+        ClassMemberEntity membership = classMemberMapper
                 .findActiveByClassAndUser(classId, user.id(), Status.ACTIVE)
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "不是该班级的成员，无法管理"));
         String roleInClass = membership.getRoleInClass();

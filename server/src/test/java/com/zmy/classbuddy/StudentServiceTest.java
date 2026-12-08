@@ -6,7 +6,7 @@ import com.zmy.classbuddy.common.Status;
 import com.zmy.classbuddy.dto.StudentDtos;
 import com.zmy.classbuddy.entity.StudentEntity;
 import com.zmy.classbuddy.entity.UserRole;
-import com.zmy.classbuddy.repository.StudentRepository;
+import com.zmy.classbuddy.mapper.StudentMapper;
 import com.zmy.classbuddy.security.AccessControl;
 import com.zmy.classbuddy.security.AuthUser;
 import com.zmy.classbuddy.service.StudentService;
@@ -32,7 +32,7 @@ import static org.mockito.Mockito.when;
 class StudentServiceTest {
 
     @Mock
-    private StudentRepository repository;
+    private StudentMapper repository;
     @Mock
     private AccessControl accessControl;
     private StudentService service;
@@ -85,7 +85,7 @@ class StudentServiceTest {
 
     @Test
     void staffCanReadButStudentCannotReadOtherProfile() {
-        when(repository.findById(10L)).thenReturn(Optional.of(student()));
+        when(repository.selectById(10L)).thenReturn(Optional.of(student()));
         service.get(new AuthUser(2L, UserRole.TEACHER, "老师"), 10L);
         verify(accessControl).requireClassAccess(any(), org.mockito.ArgumentMatchers.eq(5L));
         verify(accessControl).requireStaff(any());

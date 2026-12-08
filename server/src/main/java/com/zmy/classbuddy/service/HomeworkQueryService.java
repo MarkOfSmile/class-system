@@ -4,7 +4,7 @@ import com.zmy.classbuddy.common.ApiException;
 import com.zmy.classbuddy.dto.HomeworkDtos;
 import com.zmy.classbuddy.entity.HomeworkEntity;
 import com.zmy.classbuddy.entity.UserRole;
-import com.zmy.classbuddy.repository.HomeworkRepository;
+import com.zmy.classbuddy.mapper.HomeworkMapper;
 import com.zmy.classbuddy.security.AccessControl;
 import com.zmy.classbuddy.security.AuthUser;
 import org.springframework.http.HttpStatus;
@@ -21,11 +21,11 @@ import java.util.Set;
 @Transactional(readOnly = true)
 public class HomeworkQueryService {
 
-    private final HomeworkRepository homeworkRepository;
+    private final HomeworkMapper homeworkMapper;
     private final AccessControl accessControl;
 
-    public HomeworkQueryService(HomeworkRepository homeworkRepository, AccessControl accessControl) {
-        this.homeworkRepository = homeworkRepository;
+    public HomeworkQueryService(HomeworkMapper homeworkMapper, AccessControl accessControl) {
+        this.homeworkMapper = homeworkMapper;
         this.accessControl = accessControl;
     }
 
@@ -39,8 +39,8 @@ public class HomeworkQueryService {
             return List.of();
         }
         List<HomeworkEntity> items = StringUtils.hasText(status)
-                ? homeworkRepository.findByClassIdsAndStatus(targets, status.trim().toLowerCase(Locale.ROOT))
-                : homeworkRepository.findByClassIds(targets);
+                ? homeworkMapper.findByClassIdsAndStatus(targets, status.trim().toLowerCase(Locale.ROOT))
+                : homeworkMapper.findByClassIds(targets);
         if (user.role() == UserRole.STUDENT) {
             items = items.stream().filter(this::visibleToStudent).toList();
         }
@@ -61,7 +61,7 @@ public class HomeworkQueryService {
      * 避免写服务重复实现查询与异常语义。
      */
     public HomeworkEntity requireHomework(Long homeworkId) {
-        return homeworkRepository.findById(homeworkId)
+        return homeworkMapper.selectById(homeworkId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "作业不存在"));
     }
 

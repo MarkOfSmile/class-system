@@ -1,50 +1,30 @@
 package com.zmy.classbuddy.entity;
 
 import com.zmy.classbuddy.common.Status;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "checkin_tasks")
 public class CheckinTaskEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "class_id", nullable = false)
     private Long classId;
 
-    @Column(name = "creator_id", nullable = false)
     private Long creatorId;
 
-    @Column(name = "title", length = 200, nullable = false)
     private String title;
 
-    @Column(name = "task_type", length = 32, nullable = false)
     private String taskType;
 
-    @Column(name = "requirement", columnDefinition = "TEXT")
     private String requirement;
 
-    @Column(name = "submit_type", length = 32, nullable = false)
     private String submitType;
 
-    @Column(name = "cycle", length = 32, nullable = false)
     private String cycle;
 
-    @Column(name = "status", length = 20, nullable = false)
     private String status;
 
-    @Column(name = "created_at", nullable = false, updatable = false, columnDefinition = "DATETIME(3)")
     private LocalDateTime createdAt;
 
     public CheckinTaskEntity() {
@@ -80,13 +60,6 @@ public class CheckinTaskEntity {
     /** 任务是否处于可打卡的启用状态。 */
     public boolean isActive() {
         return Status.ACTIVE.equals(status);
-    }
-
-    @PrePersist
-    void onCreate() {
-        if (createdAt == null) {
-            createdAt = LocalDateTime.now();
-        }
     }
 
     public Long getId() {

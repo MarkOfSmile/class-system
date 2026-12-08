@@ -125,16 +125,31 @@ app/src/
 ## 当前不做的重构
 
 - 不拆五个 Maven 模块。
-- 不引入 MyBatis-Plus 替换 JPA。
 - 不增加 PO/Info/Bo/Root 五套对象。
 - 不引入多租户和复杂数据权限引擎。
+
+## 阶段三：数据访问层由 JPA 换成 MyBatis（已实施）
+
+起因：需要 SQL 完全可控（真实报表查询、索引命中、慢查询定位），JPA 的自动生成 SQL 不便于评审。
+
+做法：
+
+- 移除 `spring-boot-starter-data-jpa`，引入 `mybatis-spring-boot-starter` 3.0.4。
+- 实体退化为纯 POJO，不再有 `@Entity` / `@Column` / `@PrePersist`，领域方法（`create`、`review`、`submit`、`correct`、`supersede`）全部保留。
+- 新增 `com.zmy.classbuddy.mapper` 下 10 个 Mapper 接口 + `resources/mapper/*.xml` 手写 SQL，
+  每个 Mapper 显式提供 `insert` / `updateById`，并用 `default save()` 按主键是否为空分流，Service 编排逻辑无需改动。
+- 单行查询统一返回 `Optional<T>`（MyBatis 原生支持），与原有 `findById(...).orElseThrow(...)` 写法保持一致。
+- `round` 为 MySQL 关键字，SQL 中统一加反引号；`is_read` 与 Java 属性 `read` 不同名，用 `resultMap` 显式映射。
+- 打卡记录列表通过 `left join students / users` 带出 `studentName`，避免前端二次查询。
+
+验收：70 个测试全部通过，`mvn verify` 成功，本地连接真实 MySQL 跑通登录、发布作业、打卡全链路。
 
 ## 验收标准
 
 阶段一、阶段二完成后：
 
 - 现有 API 路径和响应结构不变。
-- 65 个测试全部通过。
+- 测试全部通过（当前 70 个）。
 - 作业审批、提交、批改、打卡重录的状态判断不再散落在 Service。
 - Controller 不再依赖旧的整体式 `HomeworkService` / `CheckinService`。
 - `mvn verify` 构建成功。

@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zmy.classbuddy.mapper.CheckinRecordMapper">
+
+    <resultMap id="RecordMap" type="CheckinRecordEntity">
+        <id column="id" property="id"/>
+        <result column="task_id" property="taskId"/>
+        <result column="student_id" property="studentId"/>
+        <result column="checkin_date" property="checkinDate"/>
+        <result column="audio_url" property="audioUrl"/>
+        <result column="image_urls" property="imageUrls"/>
+        <result column="note" property="note"/>
+        <result column="parent_record_id" property="parentRecordId"/>
+        <!-- round 是 MySQL 关键字，SQL 中需反引号 -->
+        <result column="round" property="round"/>
+        <result column="status" property="status"/>
+        <!-- 只读联表字段，仅在带 join 的查询里出现 -->
+        <result column="student_name" property="studentName"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, task_id, student_id, checkin_date, audio_url, image_urls, note,
+        parent_record_id, `round`, status, created_at
+    </sql>
+
+    <!-- 列表查询需要学生姓名：checkin_records 与 students 都有 status 列，必须用别名限定 -->
+    <sql id="Columns_With_Student">
+        r.id, r.task_id, r.student_id, r.checkin_date, r.audio_url, r.image_urls, r.note,
+        r.parent_record_id, r.`round`, r.status, r.created_at, u.display_name as student_name
+    </sql>
+
+    <sql id="Join_Student">
+        from checkin_records r
+        left join students st on st.id = r.student_id
+        left join users u on u.id = st.user_id
+    </sql>
+
+    <select id="selectById" resultMap="RecordMap">
+        select <include refid="Base_Column_List"/>
+        from checkin_records
+        where id = #{id}
+    </select>
+
+    <select id="findByTask" resultMap="RecordMap">
+        select <include refid="Columns_With_Student"/>
+        <include refid="Join_Student"/>
+        where r.task_id = #{taskId}
+        order by r.checkin_date desc, r.`round` desc
+    </select>
+
+    <select id="findByTaskAndDate" resultMap="RecordMap">
+        select <include refid="Columns_With_Student"/>
+        <include refid="Join_Student"/>
+        where r.task_id = #{taskId}
+          and r.checkin_date = #{date}
+        order by r.checkin_date desc, r.`round` desc
+    </select>
+
+    <select id="findChain" resultMap="RecordMap">
+        select <include refid="Base_Column_List"/>
+        from checkin_records
+        where task_id = #{taskId}
+          and student_id = #{studentId}
+          and checkin_date = #{date}
+        order by `round` asc
+    </select>
+
+    <select id="findByKey" resultMap="RecordMap">
+        select <include refid="Base_Column_List"/>
+        from checkin_records
+        where task_id = #{taskId}
+          and student_id = #{studentId}
+          and checkin_date = #{date}
+          and `round` = #{round}
+        limit 1
+    </select>
+
+    <select id="findWeekly" resultMap="RecordMap">
+        select <include refid="Base_Column_List"/>
+        from checkin_records
+        where task_id in
+        <foreach collection="taskIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+          and checkin_date between #{start} and #{end}
+        order by checkin_date asc
+    </select>
+
+    <select id="countEffectiveByDate" resultType="long">
+        select count(*)
+        from checkin_records
+        where task_id in
+        <foreach collection="taskIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+          and checkin_date = #{date}
+          and status &lt;&gt; 'superseded'
+    </select>
+
+    <select id="countEffectiveBetween" resultType="long">
+        select count(*)
+        from checkin_records
+        where task_id in
+        <foreach collection="taskIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+          and checkin_date between #{start} and #{end}
+          and status &lt;&gt; 'superseded'
+    </select>
+
+    <select id="findEffectiveDatesByStudent" resultType="java.time.LocalDate">
+        select distinct checkin_date
+        from checkin_records
+        where task_id in
+        <foreach collection="taskIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+          and student_id = #{studentId}
+          and checkin_date between #{start} and #{end}
+          and status &lt;&gt; 'superseded'
+        order by checkin_date desc
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into checkin_records (task_id, student_id, checkin_date, audio_url, image_urls, note,
+                                     parent_record_id, `round`, status, created_at)
+        values (#{taskId}, #{studentId}, #{checkinDate}, #{audioUrl}, #{imageUrls}, #{note},
+                #{parentRecordId}, #{round}, #{status}, #{createdAt})
+    </insert>
+
+    <update id="updateById">
+        update checkin_records
+        set audio_url        = #{audioUrl},
+            image_urls       = #{imageUrls},
+            note             = #{note},
+            parent_record_id = #{parentRecordId},
+            `round`          = #{round},
+            status           = #{status},
+            created_at       = #{createdAt}
+        where id = #{id}
+    </update>
+
+</mapper>

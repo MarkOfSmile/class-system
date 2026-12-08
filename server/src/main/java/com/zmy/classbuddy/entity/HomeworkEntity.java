@@ -2,59 +2,36 @@ package com.zmy.classbuddy.entity;
 
 import com.zmy.classbuddy.common.ApiException;
 import com.zmy.classbuddy.common.Status;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
 import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "homework")
 public class HomeworkEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "class_id", nullable = false)
     private Long classId;
 
-    @Column(name = "creator_id", nullable = false)
     private Long creatorId;
 
-    @Column(name = "title", length = 200, nullable = false)
     private String title;
 
-    @Column(name = "subject", length = 64)
     private String subject;
 
-    @Column(name = "content", columnDefinition = "TEXT")
     private String content;
 
-    @Column(name = "deadline_at", columnDefinition = "DATETIME(3)")
     private LocalDateTime deadlineAt;
 
-    @Column(name = "submit_type", length = 32, nullable = false)
     private String submitType;
 
-    @Column(name = "status", length = 32, nullable = false)
     private String status;
 
-    @Column(name = "review_comment", length = 1000)
     private String reviewComment;
 
-    @Column(name = "reviewed_by")
     private Long reviewedBy;
 
-    @Column(name = "reviewed_at", columnDefinition = "DATETIME(3)")
     private LocalDateTime reviewedAt;
 
-    @Column(name = "created_at", nullable = false, updatable = false, columnDefinition = "DATETIME(3)")
     private LocalDateTime createdAt;
 
     public HomeworkEntity() {
@@ -127,13 +104,6 @@ public class HomeworkEntity {
      */
     public boolean isVisibleToStudent() {
         return Status.PUBLISHED.equals(status) || Status.CLOSED.equals(status);
-    }
-
-    @PrePersist
-    void onCreate() {
-        if (createdAt == null) {
-            createdAt = LocalDateTime.now();
-        }
     }
 
     public Long getId() {

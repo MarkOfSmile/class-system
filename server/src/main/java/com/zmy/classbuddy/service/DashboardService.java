@@ -5,11 +5,11 @@ import com.zmy.classbuddy.common.Status;
 import com.zmy.classbuddy.dto.DashboardDtos;
 import com.zmy.classbuddy.entity.StudentEntity;
 import com.zmy.classbuddy.entity.UserRole;
-import com.zmy.classbuddy.repository.CheckinRecordRepository;
-import com.zmy.classbuddy.repository.CheckinTaskRepository;
-import com.zmy.classbuddy.repository.HomeworkRepository;
-import com.zmy.classbuddy.repository.HomeworkSubmissionRepository;
-import com.zmy.classbuddy.repository.StudentRepository;
+import com.zmy.classbuddy.mapper.CheckinRecordMapper;
+import com.zmy.classbuddy.mapper.CheckinTaskMapper;
+import com.zmy.classbuddy.mapper.HomeworkMapper;
+import com.zmy.classbuddy.mapper.HomeworkSubmissionMapper;
+import com.zmy.classbuddy.mapper.StudentMapper;
 import com.zmy.classbuddy.security.AccessControl;
 import com.zmy.classbuddy.security.AuthUser;
 import org.springframework.http.HttpStatus;
@@ -27,22 +27,22 @@ import java.util.stream.Collectors;
 public class DashboardService {
 
     private final AccessControl accessControl;
-    private final StudentRepository studentRepository;
-    private final HomeworkRepository homeworkRepository;
-    private final HomeworkSubmissionRepository submissionRepository;
-    private final CheckinTaskRepository taskRepository;
-    private final CheckinRecordRepository recordRepository;
+    private final StudentMapper studentMapper;
+    private final HomeworkMapper homeworkMapper;
+    private final HomeworkSubmissionMapper submissionMapper;
+    private final CheckinTaskMapper taskMapper;
+    private final CheckinRecordMapper recordMapper;
 
-    public DashboardService(AccessControl accessControl, StudentRepository studentRepository,
-                            HomeworkRepository homeworkRepository,
-                            HomeworkSubmissionRepository submissionRepository,
-                            CheckinTaskRepository taskRepository, CheckinRecordRepository recordRepository) {
+    public DashboardService(AccessControl accessControl, StudentMapper studentMapper,
+                            HomeworkMapper homeworkMapper,
+                            HomeworkSubmissionMapper submissionMapper,
+                            CheckinTaskMapper taskMapper, CheckinRecordMapper recordMapper) {
         this.accessControl = accessControl;
-        this.studentRepository = studentRepository;
-        this.homeworkRepository = homeworkRepository;
-        this.submissionRepository = submissionRepository;
-        this.taskRepository = taskRepository;
-        this.recordRepository = recordRepository;
+        this.studentMapper = studentMapper;
+        this.homeworkMapper = homeworkMapper;
+        this.submissionMapper = submissionMapper;
+        this.taskMapper = taskMapper;
+        this.recordMapper = recordMapper;
     }
 
     public DashboardDtos.DashboardResponse get(AuthUser user, Long classId) {
@@ -63,18 +63,18 @@ public class DashboardService {
         }
         LocalDate today = LocalDate.now();
         LocalDate monday = today.with(DayOfWeek.MONDAY);
-        List<Long> taskIds = taskRepository.findActiveByClassIds(classIds, Status.ACTIVE).stream()
+        List<Long> taskIds = taskMapper.findActiveByClassIds(classIds, Status.ACTIVE).stream()
                 .map(task -> task.getId()).toList();
-        List<Long> publishedIds = homeworkRepository.findByClassIdsAndStatus(classIds, Status.PUBLISHED).stream()
+        List<Long> publishedIds = homeworkMapper.findByClassIdsAndStatus(classIds, Status.PUBLISHED).stream()
                 .map(homework -> homework.getId()).toList();
-        long studentCount = classIds.stream().mapToLong(id -> studentRepository.countByClassIdAndStatus(id, Status.ACTIVE)).sum();
+        long studentCount = classIds.stream().mapToLong(id -> studentMapper.countByClassIdAndStatus(id, Status.ACTIVE)).sum();
         long pendingGrading = publishedIds.isEmpty() ? 0
-                : submissionRepository.countByHomeworkIdsAndStatus(publishedIds, Status.SUBMITTED);
+                : submissionMapper.countByHomeworkIdsAndStatus(publishedIds, Status.SUBMITTED);
         return new DashboardDtos.StaffDashboard(studentCount,
-                homeworkRepository.countByClassIdInAndStatus(classIds, Status.PUBLISHED),
+                homeworkMapper.countByClassIdInAndStatus(classIds, Status.PUBLISHED),
                 pendingGrading,
-                taskIds.isEmpty() ? 0 : recordRepository.countEffectiveByDate(taskIds, today),
-                taskIds.isEmpty() ? 0 : recordRepository.countEffectiveBetween(taskIds, monday, today));
+                taskIds.isEmpty() ? 0 : recordMapper.countEffectiveByDate(taskIds, today),
+                taskIds.isEmpty() ? 0 : recordMapper.countEffectiveBetween(taskIds, monday, today));
     }
 
     private DashboardDtos.StudentDashboard studentDashboard(AuthUser user, Long classId, Set<Long> accessible) {
@@ -88,21 +88,21 @@ public class DashboardService {
             }
             selectedClass = accessible.iterator().next();
         }
-        StudentEntity student = studentRepository.findByUserId(user.id())
+        StudentEntity student = studentMapper.findByUserId(user.id())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "学生档案不存在"));
         if (!selectedClass.equals(student.getClassId())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "学生只能查看自己班级的统计");
         }
         Set<Long> targets = Set.of(student.getClassId());
         LocalDate today = LocalDate.now();
-        List<Long> publishedIds = homeworkRepository.findByClassIdsAndStatus(targets, Status.PUBLISHED).stream()
+        List<Long> publishedIds = homeworkMapper.findByClassIdsAndStatus(targets, Status.PUBLISHED).stream()
                 .map(homework -> homework.getId()).toList();
         long pendingHomework = publishedIds.isEmpty() ? 0
-                : publishedIds.size() - submissionRepository.countSubmittedByStudent(publishedIds, student.getId());
-        List<Long> taskIds = taskRepository.findActiveByClassIds(targets, Status.ACTIVE).stream()
+                : publishedIds.size() - submissionMapper.countSubmittedByStudent(publishedIds, student.getId());
+        List<Long> taskIds = taskMapper.findActiveByClassIds(targets, Status.ACTIVE).stream()
                 .map(task -> task.getId()).toList();
-        long checkedTasks = taskIds.isEmpty() ? 0 : recordRepository.countEffectiveByDate(taskIds, today);
-        Set<LocalDate> dates = recordRepository
+        long checkedTasks = taskIds.isEmpty() ? 0 : recordMapper.countEffectiveByDate(taskIds, today);
+        Set<LocalDate> dates = recordMapper
                 .findEffectiveDatesByStudent(taskIds, student.getId(), today.minusDays(366), today).stream()
                 .collect(Collectors.toSet());
         return new DashboardDtos.StudentDashboard(pendingHomework, taskIds.size(), checkedTasks, streak(dates, today));

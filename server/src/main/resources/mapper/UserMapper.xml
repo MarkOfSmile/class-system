@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zmy.classbuddy.mapper.UserMapper">
+
+    <resultMap id="UserMap" type="UserEntity">
+        <id column="id" property="id"/>
+        <result column="openid" property="openid"/>
+        <result column="phone" property="phone"/>
+        <result column="username" property="username"/>
+        <result column="password_hash" property="passwordHash"/>
+        <result column="display_name" property="displayName"/>
+        <result column="role" property="role"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, openid, phone, username, password_hash, display_name, role, status, created_at
+    </sql>
+
+    <select id="selectById" resultMap="UserMap">
+        select <include refid="Base_Column_List"/>
+        from users
+        where id = #{id}
+    </select>
+
+    <select id="selectByIds" resultMap="UserMap">
+        select <include refid="Base_Column_List"/>
+        from users
+        where id in
+        <foreach collection="ids" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </select>
+
+    <select id="selectByOpenid" resultMap="UserMap">
+        select <include refid="Base_Column_List"/>
+        from users
+        where openid = #{openid}
+        limit 1
+    </select>
+
+    <select id="selectByUsername" resultMap="UserMap">
+        select <include refid="Base_Column_List"/>
+        from users
+        where username = #{username}
+        limit 1
+    </select>
+
+    <select id="selectByPhone" resultMap="UserMap">
+        select <include refid="Base_Column_List"/>
+        from users
+        where phone = #{phone}
+        limit 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into users (openid, phone, username, password_hash, display_name, role, status, created_at)
+        values (#{openid}, #{phone}, #{username}, #{passwordHash}, #{displayName}, #{role}, #{status}, #{createdAt})
+    </insert>
+
+    <update id="updateById">
+        update users
+        set openid        = #{openid},
+            phone         = #{phone},
+            username      = #{username},
+            password_hash = #{passwordHash},
+            display_name  = #{displayName},
+            role          = #{role},
+            status        = #{status}
+        where id = #{id}
+    </update>
+
+</mapper>

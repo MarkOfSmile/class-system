@@ -4,7 +4,7 @@ import com.zmy.classbuddy.common.ApiException;
 import com.zmy.classbuddy.dto.NotificationDtos;
 import com.zmy.classbuddy.entity.NotificationEntity;
 import com.zmy.classbuddy.entity.UserRole;
-import com.zmy.classbuddy.repository.NotificationRepository;
+import com.zmy.classbuddy.mapper.NotificationMapper;
 import com.zmy.classbuddy.security.AuthUser;
 import com.zmy.classbuddy.service.NotificationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,7 +27,7 @@ import static org.mockito.Mockito.when;
 class NotificationReadTest {
 
     @Mock
-    private NotificationRepository repository;
+    private NotificationMapper repository;
     private NotificationService service;
     private final AuthUser user = new AuthUser(1L, UserRole.STUDENT, "学生");
 

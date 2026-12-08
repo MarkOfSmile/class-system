@@ -1,55 +1,26 @@
 package com.zmy.classbuddy.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
-
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "pronunciation_corrections")
 public class PronunciationCorrectionEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "record_id", nullable = false)
     private Long recordId;
 
-    @Column(name = "corrector_id", nullable = false)
     private Long correctorId;
 
-    @Column(name = "audio_url", length = 512)
     private String audioUrl;
 
-    @Column(name = "tip", columnDefinition = "TEXT")
     private String tip;
 
-    @Column(name = "`round`", nullable = false)
     private Integer round;
 
-    @Column(name = "is_read", nullable = false)
     private Boolean read;
 
-    @Column(name = "created_at", nullable = false, updatable = false, columnDefinition = "DATETIME(3)")
     private LocalDateTime createdAt;
 
     public PronunciationCorrectionEntity() {
-    }
-
-    @PrePersist
-    void onCreate() {
-        if (createdAt == null) {
-            createdAt = LocalDateTime.now();
-        }
-        if (read == null) {
-            read = false;
-        }
     }
 
     public Long getId() {

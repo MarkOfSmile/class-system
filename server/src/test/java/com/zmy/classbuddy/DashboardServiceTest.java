@@ -5,11 +5,11 @@ import com.zmy.classbuddy.common.Status;
 import com.zmy.classbuddy.dto.DashboardDtos;
 import com.zmy.classbuddy.entity.StudentEntity;
 import com.zmy.classbuddy.entity.UserRole;
-import com.zmy.classbuddy.repository.CheckinRecordRepository;
-import com.zmy.classbuddy.repository.CheckinTaskRepository;
-import com.zmy.classbuddy.repository.HomeworkRepository;
-import com.zmy.classbuddy.repository.HomeworkSubmissionRepository;
-import com.zmy.classbuddy.repository.StudentRepository;
+import com.zmy.classbuddy.mapper.CheckinRecordMapper;
+import com.zmy.classbuddy.mapper.CheckinTaskMapper;
+import com.zmy.classbuddy.mapper.HomeworkMapper;
+import com.zmy.classbuddy.mapper.HomeworkSubmissionMapper;
+import com.zmy.classbuddy.mapper.StudentMapper;
 import com.zmy.classbuddy.security.AccessControl;
 import com.zmy.classbuddy.security.AuthUser;
 import com.zmy.classbuddy.service.DashboardService;
@@ -38,21 +38,21 @@ class DashboardServiceTest {
     @Mock
     private AccessControl accessControl;
     @Mock
-    private StudentRepository studentRepository;
+    private StudentMapper studentMapper;
     @Mock
-    private HomeworkRepository homeworkRepository;
+    private HomeworkMapper homeworkMapper;
     @Mock
-    private HomeworkSubmissionRepository submissionRepository;
+    private HomeworkSubmissionMapper submissionMapper;
     @Mock
-    private CheckinTaskRepository taskRepository;
+    private CheckinTaskMapper taskMapper;
     @Mock
-    private CheckinRecordRepository recordRepository;
+    private CheckinRecordMapper recordMapper;
     private DashboardService service;
 
     @BeforeEach
     void setUp() {
-        service = new DashboardService(accessControl, studentRepository, homeworkRepository,
-                submissionRepository, taskRepository, recordRepository);
+        service = new DashboardService(accessControl, studentMapper, homeworkMapper,
+                submissionMapper, taskMapper, recordMapper);
     }
 
     private com.zmy.classbuddy.entity.HomeworkEntity homework(Long id) {
@@ -65,18 +65,18 @@ class DashboardServiceTest {
     void staffAggregatesAccessibleClasses() {
         AuthUser admin = new AuthUser(1L, UserRole.ADMIN, "管理员");
         when(accessControl.accessibleClassIds(admin)).thenReturn(Set.of(1L, 2L));
-        when(studentRepository.countByClassIdAndStatus(1L, Status.ACTIVE)).thenReturn(10L);
-        when(studentRepository.countByClassIdAndStatus(2L, Status.ACTIVE)).thenReturn(20L);
-        when(homeworkRepository.countByClassIdInAndStatus(Set.of(1L, 2L), Status.PUBLISHED)).thenReturn(5L);
-        when(homeworkRepository.findByClassIdsAndStatus(Set.of(1L, 2L), Status.PUBLISHED))
+        when(studentMapper.countByClassIdAndStatus(1L, Status.ACTIVE)).thenReturn(10L);
+        when(studentMapper.countByClassIdAndStatus(2L, Status.ACTIVE)).thenReturn(20L);
+        when(homeworkMapper.countByClassIdInAndStatus(Set.of(1L, 2L), Status.PUBLISHED)).thenReturn(5L);
+        when(homeworkMapper.findByClassIdsAndStatus(Set.of(1L, 2L), Status.PUBLISHED))
                 .thenReturn(List.of(homework(1L), homework(2L), homework(3L)));
-        when(submissionRepository.countByHomeworkIdsAndStatus(anyCollection(), eq(Status.SUBMITTED))).thenReturn(2L);
+        when(submissionMapper.countByHomeworkIdsAndStatus(anyCollection(), eq(Status.SUBMITTED))).thenReturn(2L);
         com.zmy.classbuddy.entity.CheckinTaskEntity task = new com.zmy.classbuddy.entity.CheckinTaskEntity();
         task.setId(20L);
-        when(taskRepository.findActiveByClassIds(Set.of(1L, 2L), Status.ACTIVE)).thenReturn(List.of(task));
-        when(recordRepository.countEffectiveByDate(anyCollection(), eq(LocalDate.now()))).thenReturn(7L);
+        when(taskMapper.findActiveByClassIds(Set.of(1L, 2L), Status.ACTIVE)).thenReturn(List.of(task));
+        when(recordMapper.countEffectiveByDate(anyCollection(), eq(LocalDate.now()))).thenReturn(7L);
         LocalDate monday = LocalDate.now().with(java.time.DayOfWeek.MONDAY);
-        when(recordRepository.countEffectiveBetween(anyCollection(), eq(monday), eq(LocalDate.now()))).thenReturn(12L);
+        when(recordMapper.countEffectiveBetween(anyCollection(), eq(monday), eq(LocalDate.now()))).thenReturn(12L);
         DashboardDtos.StaffDashboard result = (DashboardDtos.StaffDashboard) service.get(admin, null);
         assertEquals(30, result.studentCount());
         assertEquals(5, result.activeHomeworkCount());
@@ -109,13 +109,13 @@ class DashboardServiceTest {
         student.setId(10L);
         student.setUserId(3L);
         student.setClassId(5L);
-        when(studentRepository.findByUserId(3L)).thenReturn(Optional.of(student));
-        when(homeworkRepository.findByClassIdsAndStatus(Set.of(5L), Status.PUBLISHED))
+        when(studentMapper.findByUserId(3L)).thenReturn(Optional.of(student));
+        when(homeworkMapper.findByClassIdsAndStatus(Set.of(5L), Status.PUBLISHED))
                 .thenReturn(List.of(new com.zmy.classbuddy.entity.HomeworkEntity(),
                         new com.zmy.classbuddy.entity.HomeworkEntity(), new com.zmy.classbuddy.entity.HomeworkEntity()));
-        when(submissionRepository.countSubmittedByStudent(anyCollection(), eq(10L))).thenReturn(1L);
+        when(submissionMapper.countSubmittedByStudent(anyCollection(), eq(10L))).thenReturn(1L);
         LocalDate today = LocalDate.now();
-        when(recordRepository.findEffectiveDatesByStudent(anyCollection(), eq(10L), any(), eq(today)))
+        when(recordMapper.findEffectiveDatesByStudent(anyCollection(), eq(10L), any(), eq(today)))
                 .thenReturn(List.of(today.minusDays(1), today.minusDays(2), today.minusDays(4)));
         DashboardDtos.StudentDashboard result = (DashboardDtos.StudentDashboard) service.get(studentUser, null);
         assertEquals(2, result.pendingHomeworkCount());

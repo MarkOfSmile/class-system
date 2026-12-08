@@ -10,6 +10,10 @@ spring:
 
 class-buddy:
   dev-login-enabled: false
+  auth:
+    # 生产环境关闭默认密码兜底，所有账号必须已设置密码散列
+    allow-default-password: false
+  seed-demo-data: false
 
 logging:
   level:

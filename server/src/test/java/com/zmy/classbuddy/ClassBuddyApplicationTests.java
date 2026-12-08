@@ -5,16 +5,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zmy.classbuddy.common.Status;
 import com.zmy.classbuddy.entity.UserEntity;
 import com.zmy.classbuddy.entity.UserRole;
-import com.zmy.classbuddy.repository.CheckinRecordRepository;
-import com.zmy.classbuddy.repository.CheckinTaskRepository;
-import com.zmy.classbuddy.repository.ClassMemberRepository;
-import com.zmy.classbuddy.repository.ClassRepository;
-import com.zmy.classbuddy.repository.HomeworkRepository;
-import com.zmy.classbuddy.repository.HomeworkSubmissionRepository;
-import com.zmy.classbuddy.repository.NotificationRepository;
-import com.zmy.classbuddy.repository.PronunciationCorrectionRepository;
-import com.zmy.classbuddy.repository.StudentRepository;
-import com.zmy.classbuddy.repository.UserRepository;
+import com.zmy.classbuddy.mapper.CheckinRecordMapper;
+import com.zmy.classbuddy.mapper.CheckinTaskMapper;
+import com.zmy.classbuddy.mapper.ClassMemberMapper;
+import com.zmy.classbuddy.mapper.ClassMapper;
+import com.zmy.classbuddy.mapper.HomeworkMapper;
+import com.zmy.classbuddy.mapper.HomeworkSubmissionMapper;
+import com.zmy.classbuddy.mapper.NotificationMapper;
+import com.zmy.classbuddy.mapper.PronunciationCorrectionMapper;
+import com.zmy.classbuddy.mapper.StudentMapper;
+import com.zmy.classbuddy.mapper.UserMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,40 +40,41 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * 上下文加载 + HTTP 冒烟测试：排除需要真实数据库的自动配置，Repository 以 MockitoBean 注入，
+ * 上下文加载 + HTTP 冒烟测试：排除需要真实数据库的自动配置，Mapper 以 MockitoBean 注入，
  * 在无需 MySQL 的情况下验证 Bean 装配、Security、统一响应与 JWT 全链路。
  */
 @SpringBootTest(properties = {
         "spring.autoconfigure.exclude="
                 + "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,"
-                + "org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration,"
+                + "org.mybatis.spring.boot.autoconfigure.MybatisAutoConfiguration,"
                 + "org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration",
         "spring.flyway.enabled=false",
+        "class-buddy.seed-demo-data=false",
         "app.storage.local-path=target/test-uploads"
 })
 @AutoConfigureMockMvc
 class ClassBuddyApplicationTests {
 
     @MockitoBean
-    private UserRepository userRepository;
+    private UserMapper userMapper;
     @MockitoBean
-    private ClassRepository classRepository;
+    private ClassMapper classMapper;
     @MockitoBean
-    private ClassMemberRepository classMemberRepository;
+    private ClassMemberMapper classMemberMapper;
     @MockitoBean
-    private StudentRepository studentRepository;
+    private StudentMapper studentMapper;
     @MockitoBean
-    private HomeworkRepository homeworkRepository;
+    private HomeworkMapper homeworkMapper;
     @MockitoBean
-    private HomeworkSubmissionRepository homeworkSubmissionRepository;
+    private HomeworkSubmissionMapper homeworkSubmissionMapper;
     @MockitoBean
-    private CheckinTaskRepository checkinTaskRepository;
+    private CheckinTaskMapper checkinTaskMapper;
     @MockitoBean
-    private CheckinRecordRepository checkinRecordRepository;
+    private CheckinRecordMapper checkinRecordMapper;
     @MockitoBean
-    private PronunciationCorrectionRepository pronunciationCorrectionRepository;
+    private PronunciationCorrectionMapper pronunciationCorrectionMapper;
     @MockitoBean
-    private NotificationRepository notificationRepository;
+    private NotificationMapper notificationMapper;
 
     @Autowired
     private MockMvc mockMvc;
@@ -81,9 +82,9 @@ class ClassBuddyApplicationTests {
     private ObjectMapper objectMapper;
 
     @BeforeEach
-    void stubUserRepository() {
-        when(userRepository.findByOpenid(anyString())).thenReturn(Optional.empty());
-        when(userRepository.save(any(UserEntity.class))).thenAnswer(invocation -> {
+    void stubUserMapper() {
+        when(userMapper.selectByOpenid(anyString())).thenReturn(Optional.empty());
+        when(userMapper.save(any(UserEntity.class))).thenAnswer(invocation -> {
             UserEntity entity = invocation.getArgument(0);
             entity.setId(1L);
             return entity;
@@ -95,7 +96,7 @@ class ClassBuddyApplicationTests {
         persisted.setRole(UserRole.ADMIN);
         persisted.setStatus(Status.ACTIVE);
         persisted.setCreatedAt(LocalDateTime.now());
-        when(userRepository.findById(1L)).thenReturn(Optional.of(persisted));
+        when(userMapper.selectById(1L)).thenReturn(Optional.of(persisted));
     }
 
     @Test
@@ -164,7 +165,7 @@ class ClassBuddyApplicationTests {
 
     @Test
     void readAllRouteUsesBulkUpdate() throws Exception {
-        when(notificationRepository.markAllRead(1L)).thenReturn(2);
+        when(notificationMapper.markAllRead(1L)).thenReturn(2);
         mockMvc.perform(post("/api/notifications/read-all")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken()))
                 .andExpect(status().isOk())

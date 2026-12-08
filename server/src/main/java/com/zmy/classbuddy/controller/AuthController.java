@@ -22,6 +22,12 @@ public class AuthController {
         this.authService = authService;
     }
 
+    @PostMapping("/password-login")
+    public ApiResponse<AuthDtos.LoginResponse> passwordLogin(
+            @Valid @RequestBody AuthDtos.PasswordLoginRequest request) {
+        return ApiResponse.ok(authService.passwordLogin(request.username(), request.password()));
+    }
+
     @PostMapping("/wx-login")
     public ApiResponse<AuthDtos.LoginResponse> wxLogin(@Valid @RequestBody AuthDtos.WxLoginRequest request) {
         return ApiResponse.ok(authService.wxLogin(request.code()));

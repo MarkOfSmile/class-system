@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zmy.classbuddy.mapper.HomeworkSubmissionMapper">
+
+    <resultMap id="SubmissionMap" type="HomeworkSubmissionEntity">
+        <id column="id" property="id"/>
+        <result column="homework_id" property="homeworkId"/>
+        <result column="student_id" property="studentId"/>
+        <result column="content" property="content"/>
+        <result column="image_urls" property="imageUrls"/>
+        <result column="status" property="status"/>
+        <result column="grade" property="grade"/>
+        <result column="comment" property="comment"/>
+        <result column="graded_by" property="gradedBy"/>
+        <result column="submitted_at" property="submittedAt"/>
+        <result column="graded_at" property="gradedAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, homework_id, student_id, content, image_urls, status, grade, comment,
+        graded_by, submitted_at, graded_at
+    </sql>
+
+    <select id="selectById" resultMap="SubmissionMap">
+        select <include refid="Base_Column_List"/>
+        from homework_submissions
+        where id = #{id}
+    </select>
+
+    <select id="findByHomeworkAndStudent" resultMap="SubmissionMap">
+        select <include refid="Base_Column_List"/>
+        from homework_submissions
+        where homework_id = #{homeworkId}
+          and student_id = #{studentId}
+        limit 1
+    </select>
+
+    <select id="findByHomework" resultMap="SubmissionMap">
+        select <include refid="Base_Column_List"/>
+        from homework_submissions
+        where homework_id = #{homeworkId}
+        order by submitted_at desc
+    </select>
+
+    <select id="countByHomeworkIdsAndStatus" resultType="long">
+        select count(*)
+        from homework_submissions
+        where homework_id in
+        <foreach collection="homeworkIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+          and status = #{status}
+    </select>
+
+    <select id="countSubmittedByStudent" resultType="long">
+        select count(*)
+        from homework_submissions
+        where homework_id in
+        <foreach collection="homeworkIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+          and student_id = #{studentId}
+          and status &lt;&gt; 'superseded'
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into homework_submissions (homework_id, student_id, content, image_urls, status,
+                                         grade, comment, graded_by, submitted_at, graded_at)
+        values (#{homeworkId}, #{studentId}, #{content}, #{imageUrls}, #{status},
+                #{grade}, #{comment}, #{gradedBy}, #{submittedAt}, #{gradedAt})
+    </insert>
+
+    <update id="updateById">
+        update homework_submissions
+        set content      = #{content},
+            image_urls   = #{imageUrls},
+            status       = #{status},
+            grade        = #{grade},
+            comment      = #{comment},
+            graded_by    = #{gradedBy},
+            submitted_at = #{submittedAt},
+            graded_at    = #{gradedAt}
+        where id = #{id}
+    </update>
+
+</mapper>

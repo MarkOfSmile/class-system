@@ -5,7 +5,7 @@ import com.zmy.classbuddy.common.JsonLists;
 import com.zmy.classbuddy.dto.StudentDtos;
 import com.zmy.classbuddy.entity.StudentEntity;
 import com.zmy.classbuddy.entity.UserRole;
-import com.zmy.classbuddy.repository.StudentRepository;
+import com.zmy.classbuddy.mapper.StudentMapper;
 import com.zmy.classbuddy.security.AccessControl;
 import com.zmy.classbuddy.security.AuthUser;
 import org.springframework.http.HttpStatus;
@@ -21,11 +21,11 @@ import java.util.Set;
 @Transactional(readOnly = true)
 public class StudentService {
 
-    private final StudentRepository studentRepository;
+    private final StudentMapper studentMapper;
     private final AccessControl accessControl;
 
-    public StudentService(StudentRepository studentRepository, AccessControl accessControl) {
-        this.studentRepository = studentRepository;
+    public StudentService(StudentMapper studentMapper, AccessControl accessControl) {
+        this.studentMapper = studentMapper;
         this.accessControl = accessControl;
     }
 
@@ -56,7 +56,7 @@ public class StudentService {
     private StudentDtos.StudentResponse update(StudentEntity student, StudentDtos.UpdateStudentRequest request) {
         student.setStudentNo(request.studentNo());
         student.setParentOpenids(JsonLists.toJson(normalizeParents(request.parentOpenids())));
-        return StudentDtos.StudentResponse.from(studentRepository.save(student));
+        return StudentDtos.StudentResponse.from(studentMapper.save(student));
     }
 
     private List<String> normalizeParents(List<String> parents) {
@@ -88,12 +88,12 @@ public class StudentService {
     }
 
     private StudentEntity findByUserId(Long userId) {
-        return studentRepository.findByUserId(userId)
+        return studentMapper.findByUserId(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "学生档案不存在"));
     }
 
     private StudentEntity findStudent(Long id) {
-        return studentRepository.findById(id)
+        return studentMapper.selectById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "学生档案不存在"));
     }
 }

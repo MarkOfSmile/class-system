@@ -10,10 +10,10 @@ import com.zmy.classbuddy.entity.CheckinTaskEntity;
 import com.zmy.classbuddy.entity.PronunciationCorrectionEntity;
 import com.zmy.classbuddy.entity.StudentEntity;
 import com.zmy.classbuddy.entity.UserRole;
-import com.zmy.classbuddy.repository.CheckinRecordRepository;
-import com.zmy.classbuddy.repository.CheckinTaskRepository;
-import com.zmy.classbuddy.repository.PronunciationCorrectionRepository;
-import com.zmy.classbuddy.repository.StudentRepository;
+import com.zmy.classbuddy.mapper.CheckinRecordMapper;
+import com.zmy.classbuddy.mapper.CheckinTaskMapper;
+import com.zmy.classbuddy.mapper.PronunciationCorrectionMapper;
+import com.zmy.classbuddy.mapper.StudentMapper;
 import com.zmy.classbuddy.security.AccessControl;
 import com.zmy.classbuddy.security.AuthUser;
 import org.springframework.http.HttpStatus;
@@ -29,27 +29,27 @@ import java.util.Objects;
 public class CheckinCommandService {
 
     private final CheckinQueryService checkinQueryService;
-    private final CheckinTaskRepository taskRepository;
-    private final CheckinRecordRepository recordRepository;
-    private final PronunciationCorrectionRepository correctionRepository;
-    private final StudentRepository studentRepository;
+    private final CheckinTaskMapper taskMapper;
+    private final CheckinRecordMapper recordMapper;
+    private final PronunciationCorrectionMapper correctionMapper;
+    private final StudentMapper studentMapper;
     private final StudentDirectory studentDirectory;
     private final NotificationService notificationService;
     private final AccessControl accessControl;
 
     public CheckinCommandService(CheckinQueryService checkinQueryService,
-                                 CheckinTaskRepository taskRepository,
-                                 CheckinRecordRepository recordRepository,
-                                 PronunciationCorrectionRepository correctionRepository,
-                                 StudentRepository studentRepository,
+                                 CheckinTaskMapper taskMapper,
+                                 CheckinRecordMapper recordMapper,
+                                 PronunciationCorrectionMapper correctionMapper,
+                                 StudentMapper studentMapper,
                                  StudentDirectory studentDirectory,
                                  NotificationService notificationService,
                                  AccessControl accessControl) {
         this.checkinQueryService = checkinQueryService;
-        this.taskRepository = taskRepository;
-        this.recordRepository = recordRepository;
-        this.correctionRepository = correctionRepository;
-        this.studentRepository = studentRepository;
+        this.taskMapper = taskMapper;
+        this.recordMapper = recordMapper;
+        this.correctionMapper = correctionMapper;
+        this.studentMapper = studentMapper;
         this.studentDirectory = studentDirectory;
         this.notificationService = notificationService;
         this.accessControl = accessControl;
@@ -60,7 +60,7 @@ public class CheckinCommandService {
         accessControl.requireClassManager(user, request.classId());
         CheckinTaskEntity entity = CheckinTaskEntity.create(request.classId(), user.id(), request.title(),
                 request.taskType(), request.requirement(), request.submitType(), request.cycle());
-        return CheckinDtos.TaskResponse.from(taskRepository.save(entity));
+        return CheckinDtos.TaskResponse.from(taskMapper.save(entity));
     }
 
     @Transactional
@@ -89,9 +89,9 @@ public class CheckinCommandService {
             }
             round = CheckinRounds.nextRound(parent.getRound());
             parent.supersede();
-            recordRepository.save(parent);
+            recordMapper.save(parent);
         }
-        if (recordRepository.findByKey(task.getId(), student.getId(), date, round).isPresent()) {
+        if (recordMapper.findByKey(task.getId(), student.getId(), date, round).isPresent()) {
             throw new ApiException(HttpStatus.CONFLICT, "该轮打卡记录已存在");
         }
 
@@ -103,7 +103,7 @@ public class CheckinCommandService {
         } else {
             entity.correct(request.audioUrl(), imageUrls, request.note(), LocalDateTime.now());
         }
-        return CheckinDtos.RecordResponse.from(recordRepository.save(entity));
+        return CheckinDtos.RecordResponse.from(recordMapper.save(entity));
     }
 
     @Transactional
@@ -122,9 +122,9 @@ public class CheckinCommandService {
         entity.setRound(record.getRound());
         entity.setRead(false);
         entity.setCreatedAt(LocalDateTime.now());
-        PronunciationCorrectionEntity saved = correctionRepository.save(entity);
+        PronunciationCorrectionEntity saved = correctionMapper.save(entity);
 
-        studentRepository.findById(record.getStudentId()).ifPresent(student ->
+        studentMapper.selectById(record.getStudentId()).ifPresent(student ->
                 notificationService.notify(student.getUserId(), Status.CORRECTION,
                         "收到一条发音纠正", request.tip()));
         return CheckinDtos.CorrectionResponse.from(saved);

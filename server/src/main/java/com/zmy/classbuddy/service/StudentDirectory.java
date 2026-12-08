@@ -2,7 +2,7 @@ package com.zmy.classbuddy.service;
 
 import com.zmy.classbuddy.common.Status;
 import com.zmy.classbuddy.entity.StudentEntity;
-import com.zmy.classbuddy.repository.StudentRepository;
+import com.zmy.classbuddy.mapper.StudentMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
@@ -11,22 +11,22 @@ import java.util.Optional;
 @Service
 public class StudentDirectory {
 
-    private final StudentRepository studentRepository;
+    private final StudentMapper studentMapper;
 
-    public StudentDirectory(StudentRepository studentRepository) {
-        this.studentRepository = studentRepository;
+    public StudentDirectory(StudentMapper studentMapper) {
+        this.studentMapper = studentMapper;
     }
 
     public Optional<Long> findStudentId(Long userId) {
-        return studentRepository.findByUserId(userId).map(StudentEntity::getId);
+        return studentMapper.findByUserId(userId).map(StudentEntity::getId);
     }
 
     public StudentEntity requireOrCreate(Long userId, Long classId) {
-        return studentRepository.findByUserId(userId)
+        return studentMapper.findByUserId(userId)
                 .map(existing -> {
                     existing.setClassId(classId);
                     existing.setStatus(Status.ACTIVE);
-                    return studentRepository.save(existing);
+                    return studentMapper.save(existing);
                 })
                 .orElseGet(() -> {
                     StudentEntity student = new StudentEntity();
@@ -34,7 +34,7 @@ public class StudentDirectory {
                     student.setClassId(classId);
                     student.setParentOpenids("[]");
                     student.setStatus(Status.ACTIVE);
-                    return studentRepository.save(student);
+                    return studentMapper.save(student);
                 });
     }
 }

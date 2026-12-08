@@ -5,9 +5,9 @@ import com.zmy.classbuddy.common.Status;
 import com.zmy.classbuddy.dto.HomeworkDtos;
 import com.zmy.classbuddy.entity.HomeworkEntity;
 import com.zmy.classbuddy.entity.UserRole;
-import com.zmy.classbuddy.repository.HomeworkRepository;
-import com.zmy.classbuddy.repository.HomeworkSubmissionRepository;
-import com.zmy.classbuddy.repository.StudentRepository;
+import com.zmy.classbuddy.mapper.HomeworkMapper;
+import com.zmy.classbuddy.mapper.HomeworkSubmissionMapper;
+import com.zmy.classbuddy.mapper.StudentMapper;
 import com.zmy.classbuddy.security.AccessControl;
 import com.zmy.classbuddy.security.AuthUser;
 import com.zmy.classbuddy.service.HomeworkCommandService;
@@ -36,11 +36,11 @@ import static org.mockito.Mockito.when;
 class HomeworkReviewTest {
 
     @Mock
-    private HomeworkRepository homeworkRepository;
+    private HomeworkMapper homeworkMapper;
     @Mock
-    private HomeworkSubmissionRepository submissionRepository;
+    private HomeworkSubmissionMapper submissionMapper;
     @Mock
-    private StudentRepository studentRepository;
+    private StudentMapper studentMapper;
     @Mock
     private StudentDirectory studentDirectory;
     @Mock
@@ -52,15 +52,15 @@ class HomeworkReviewTest {
 
     @BeforeEach
     void setUp() {
-        queryService = new HomeworkQueryService(homeworkRepository, accessControl);
-        service = new HomeworkCommandService(queryService, homeworkRepository, submissionRepository,
-                studentRepository, studentDirectory, notificationService, accessControl);
+        queryService = new HomeworkQueryService(homeworkMapper, accessControl);
+        service = new HomeworkCommandService(queryService, homeworkMapper, submissionMapper,
+                studentMapper, studentDirectory, notificationService, accessControl);
     }
 
     @Test
     void teacherApprovesPendingHomework() {
         stubHomework(Status.PENDING_APPROVAL);
-        when(homeworkRepository.save(any(HomeworkEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(homeworkMapper.save(any(HomeworkEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         AuthUser teacher = new AuthUser(2L, UserRole.TEACHER, "老师");
         HomeworkDtos.HomeworkResponse result = service.review(teacher, 1L,
                 new HomeworkDtos.ReviewHomeworkRequest(true, "通过"));
@@ -89,7 +89,7 @@ class HomeworkReviewTest {
 
     @Test
     void nonMemberCannotApprove() {
-        when(homeworkRepository.findById(1L)).thenReturn(Optional.of(homework(Status.PENDING_APPROVAL)));
+        when(homeworkMapper.selectById(1L)).thenReturn(Optional.of(homework(Status.PENDING_APPROVAL)));
         doThrow(new ApiException(HttpStatus.FORBIDDEN, "无权访问"))
                 .when(accessControl).requireClassAccess(any(), anyLong());
         ApiException error = assertThrows(ApiException.class, () -> service.review(
@@ -100,7 +100,7 @@ class HomeworkReviewTest {
 
     @Test
     void publishedHomeworkCannotBeReviewedAgain() {
-        when(homeworkRepository.findById(1L)).thenReturn(Optional.of(homework(Status.PUBLISHED)));
+        when(homeworkMapper.selectById(1L)).thenReturn(Optional.of(homework(Status.PUBLISHED)));
         ApiException error = assertThrows(ApiException.class, () -> service.review(
                 new AuthUser(2L, UserRole.TEACHER, "老师"), 1L,
                 new HomeworkDtos.ReviewHomeworkRequest(true, null)));
@@ -111,7 +111,7 @@ class HomeworkReviewTest {
     @Test
     void rejectedHomeworkNotifiesCreator() {
         stubHomework(Status.PENDING_APPROVAL);
-        when(homeworkRepository.save(any(HomeworkEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(homeworkMapper.save(any(HomeworkEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         HomeworkDtos.HomeworkResponse result = service.review(new AuthUser(2L, UserRole.ADMIN, "管理员"),
                 1L, new HomeworkDtos.ReviewHomeworkRequest(false, "内容需完善"));
         assertEquals(Status.REJECTED, result.status());
@@ -120,7 +120,7 @@ class HomeworkReviewTest {
     }
 
     private void stubHomework(String status) {
-        when(homeworkRepository.findById(1L)).thenReturn(Optional.of(homework(status)));
+        when(homeworkMapper.selectById(1L)).thenReturn(Optional.of(homework(status)));
     }
 
     private HomeworkEntity homework(String status) {

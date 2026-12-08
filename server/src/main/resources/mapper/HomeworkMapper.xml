@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zmy.classbuddy.mapper.HomeworkMapper">
+
+    <resultMap id="HomeworkMap" type="HomeworkEntity">
+        <id column="id" property="id"/>
+        <result column="class_id" property="classId"/>
+        <result column="creator_id" property="creatorId"/>
+        <result column="title" property="title"/>
+        <result column="subject" property="subject"/>
+        <result column="content" property="content"/>
+        <result column="deadline_at" property="deadlineAt"/>
+        <result column="submit_type" property="submitType"/>
+        <result column="status" property="status"/>
+        <result column="review_comment" property="reviewComment"/>
+        <result column="reviewed_by" property="reviewedBy"/>
+        <result column="reviewed_at" property="reviewedAt"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, class_id, creator_id, title, subject, content, deadline_at, submit_type, status,
+        review_comment, reviewed_by, reviewed_at, created_at
+    </sql>
+
+    <select id="selectById" resultMap="HomeworkMap">
+        select <include refid="Base_Column_List"/>
+        from homework
+        where id = #{id}
+    </select>
+
+    <select id="findByClassIds" resultMap="HomeworkMap">
+        select <include refid="Base_Column_List"/>
+        from homework
+        where class_id in
+        <foreach collection="classIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        order by created_at desc
+    </select>
+
+    <select id="findByClassIdsAndStatus" resultMap="HomeworkMap">
+        select <include refid="Base_Column_List"/>
+        from homework
+        where class_id in
+        <foreach collection="classIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+          and status = #{status}
+        order by created_at desc
+    </select>
+
+    <select id="countByClassIdInAndStatus" resultType="long">
+        select count(*)
+        from homework
+        where class_id in
+        <foreach collection="classIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+          and status = #{status}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into homework (class_id, creator_id, title, subject, content, deadline_at,
+                              submit_type, status, review_comment, reviewed_by, reviewed_at, created_at)
+        values (#{classId}, #{creatorId}, #{title}, #{subject}, #{content}, #{deadlineAt},
+                #{submitType}, #{status}, #{reviewComment}, #{reviewedBy}, #{reviewedAt}, #{createdAt})
+    </insert>
+
+    <update id="updateById">
+        update homework
+        set title          = #{title},
+            subject        = #{subject},
+            content        = #{content},
+            deadline_at    = #{deadlineAt},
+            submit_type    = #{submitType},
+            status         = #{status},
+            review_comment = #{reviewComment},
+            reviewed_by    = #{reviewedBy},
+            reviewed_at    = #{reviewedAt}
+        where id = #{id}
+    </update>
+
+</mapper>

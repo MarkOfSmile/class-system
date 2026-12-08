@@ -1,54 +1,36 @@
 package com.zmy.classbuddy.entity;
 
 import com.zmy.classbuddy.common.Status;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "checkin_records")
 public class CheckinRecordEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "task_id", nullable = false)
     private Long taskId;
 
-    @Column(name = "student_id", nullable = false)
     private Long studentId;
 
-    @Column(name = "checkin_date", nullable = false)
     private LocalDate checkinDate;
 
-    @Column(name = "audio_url", length = 512)
     private String audioUrl;
 
     /** 原始 JSON 文本，对应 MySQL JSON 列 */
-    @Column(name = "image_urls", columnDefinition = "json")
     private String imageUrls;
 
-    @Column(name = "note", columnDefinition = "TEXT")
     private String note;
 
-    @Column(name = "parent_record_id")
     private Long parentRecordId;
 
-    @Column(name = "`round`", nullable = false)
     private Integer round;
 
-    @Column(name = "status", length = 20, nullable = false)
     private String status;
 
-    @Column(name = "created_at", nullable = false, updatable = false, columnDefinition = "DATETIME(3)")
+    /** 只读联表字段：学生姓名，来自 students + users 的 join，不参与写入 */
+    private String studentName;
+
     private LocalDateTime createdAt;
 
     public CheckinRecordEntity() {
@@ -111,13 +93,6 @@ public class CheckinRecordEntity {
         this.note = note;
         this.status = Status.SUBMITTED;
         this.createdAt = now;
-    }
-
-    @PrePersist
-    void onCreate() {
-        if (createdAt == null) {
-            createdAt = LocalDateTime.now();
-        }
     }
 
     public Long getId() {
@@ -198,6 +173,14 @@ public class CheckinRecordEntity {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getStudentName() {
+        return studentName;
+    }
+
+    public void setStudentName(String studentName) {
+        this.studentName = studentName;
     }
 
     public LocalDateTime getCreatedAt() {

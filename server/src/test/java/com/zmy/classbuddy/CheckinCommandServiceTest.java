@@ -8,10 +8,10 @@ import com.zmy.classbuddy.entity.CheckinTaskEntity;
 import com.zmy.classbuddy.entity.PronunciationCorrectionEntity;
 import com.zmy.classbuddy.entity.StudentEntity;
 import com.zmy.classbuddy.entity.UserRole;
-import com.zmy.classbuddy.repository.CheckinRecordRepository;
-import com.zmy.classbuddy.repository.CheckinTaskRepository;
-import com.zmy.classbuddy.repository.PronunciationCorrectionRepository;
-import com.zmy.classbuddy.repository.StudentRepository;
+import com.zmy.classbuddy.mapper.CheckinRecordMapper;
+import com.zmy.classbuddy.mapper.CheckinTaskMapper;
+import com.zmy.classbuddy.mapper.PronunciationCorrectionMapper;
+import com.zmy.classbuddy.mapper.StudentMapper;
 import com.zmy.classbuddy.security.AccessControl;
 import com.zmy.classbuddy.security.AuthUser;
 import com.zmy.classbuddy.service.CheckinCommandService;
@@ -43,13 +43,13 @@ class CheckinCommandServiceTest {
     @Mock
     private CheckinQueryService checkinQueryService;
     @Mock
-    private CheckinTaskRepository taskRepository;
+    private CheckinTaskMapper taskMapper;
     @Mock
-    private CheckinRecordRepository recordRepository;
+    private CheckinRecordMapper recordMapper;
     @Mock
-    private PronunciationCorrectionRepository correctionRepository;
+    private PronunciationCorrectionMapper correctionMapper;
     @Mock
-    private StudentRepository studentRepository;
+    private StudentMapper studentMapper;
     @Mock
     private StudentDirectory studentDirectory;
     @Mock
@@ -60,13 +60,13 @@ class CheckinCommandServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CheckinCommandService(checkinQueryService, taskRepository, recordRepository,
-                correctionRepository, studentRepository, studentDirectory, notificationService, accessControl);
+        service = new CheckinCommandService(checkinQueryService, taskMapper, recordMapper,
+                correctionMapper, studentMapper, studentDirectory, notificationService, accessControl);
     }
 
     @Test
     void createTaskAppliesDefaultsThroughEntityFactory() {
-        when(taskRepository.save(any(CheckinTaskEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(taskMapper.save(any(CheckinTaskEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         CheckinDtos.TaskResponse response = service.createTask(
                 new AuthUser(2L, UserRole.TEACHER, "老师"),
                 new CheckinDtos.CreateTaskRequest(5L, "朗读", null, "读课文", null, "weekly"));
@@ -82,7 +82,7 @@ class CheckinCommandServiceTest {
                 new AuthUser(2L, UserRole.TEACHER, "老师"),
                 new CheckinDtos.CreateRecordRequest(1L, null, "a.mp3", List.of(), null, null)));
         assertEquals(HttpStatus.FORBIDDEN, error.getStatus());
-        verify(recordRepository, never()).save(any());
+        verify(recordMapper, never()).save(any());
     }
 
     @Test
@@ -99,8 +99,8 @@ class CheckinCommandServiceTest {
     void createRecordFirstRoundSubmits() {
         when(checkinQueryService.requireTask(1L)).thenReturn(task(1L, Status.ACTIVE));
         when(studentDirectory.requireOrCreate(3L, 5L)).thenReturn(student(7L));
-        when(recordRepository.findByKey(1L, 7L, LocalDate.of(2026, 12, 8), 1)).thenReturn(Optional.empty());
-        when(recordRepository.save(any(CheckinRecordEntity.class)))
+        when(recordMapper.findByKey(1L, 7L, LocalDate.of(2026, 12, 8), 1)).thenReturn(Optional.empty());
+        when(recordMapper.save(any(CheckinRecordEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         CheckinDtos.RecordResponse response = service.createRecord(
@@ -122,8 +122,8 @@ class CheckinCommandServiceTest {
         when(checkinQueryService.requireTask(1L)).thenReturn(task(1L, Status.ACTIVE));
         when(studentDirectory.requireOrCreate(3L, 5L)).thenReturn(student(7L));
         when(checkinQueryService.requireParentRecord(10L)).thenReturn(parent);
-        when(recordRepository.findByKey(1L, 7L, date, 2)).thenReturn(Optional.empty());
-        when(recordRepository.save(any(CheckinRecordEntity.class)))
+        when(recordMapper.findByKey(1L, 7L, date, 2)).thenReturn(Optional.empty());
+        when(recordMapper.save(any(CheckinRecordEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         CheckinDtos.RecordResponse response = service.createRecord(
@@ -160,9 +160,9 @@ class CheckinCommandServiceTest {
         record.setId(3L);
         when(checkinQueryService.requireRecord(3L)).thenReturn(record);
         when(checkinQueryService.requireTask(1L)).thenReturn(task(1L, Status.ACTIVE));
-        when(correctionRepository.save(any(PronunciationCorrectionEntity.class)))
+        when(correctionMapper.save(any(PronunciationCorrectionEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
-        when(studentRepository.findById(7L)).thenReturn(Optional.of(student(7L)));
+        when(studentMapper.selectById(7L)).thenReturn(Optional.of(student(7L)));
 
         CheckinDtos.CorrectionResponse response = service.addCorrection(
                 new AuthUser(2L, UserRole.TEACHER, "老师"), 3L,

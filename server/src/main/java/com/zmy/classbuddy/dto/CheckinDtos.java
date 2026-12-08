@@ -48,12 +48,12 @@ public final class CheckinDtos {
     public record RecordResponse(Long id, Long taskId, Long studentId, LocalDate checkinDate,
                                  String audioUrl, List<String> imageUrls, String note,
                                  Long parentRecordId, Integer round, String status,
-                                 LocalDateTime createdAt) {
+                                 LocalDateTime createdAt, String studentName) {
         public static RecordResponse from(CheckinRecordEntity entity) {
             return new RecordResponse(entity.getId(), entity.getTaskId(), entity.getStudentId(),
                     entity.getCheckinDate(), entity.getAudioUrl(), JsonLists.fromJson(entity.getImageUrls()),
                     entity.getNote(), entity.getParentRecordId(), entity.getRound(), entity.getStatus(),
-                    entity.getCreatedAt());
+                    entity.getCreatedAt(), entity.getStudentName());
         }
     }
 

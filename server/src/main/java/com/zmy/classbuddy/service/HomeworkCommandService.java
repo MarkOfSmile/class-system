@@ -8,9 +8,9 @@ import com.zmy.classbuddy.entity.HomeworkEntity;
 import com.zmy.classbuddy.entity.HomeworkSubmissionEntity;
 import com.zmy.classbuddy.entity.StudentEntity;
 import com.zmy.classbuddy.entity.UserRole;
-import com.zmy.classbuddy.repository.HomeworkRepository;
-import com.zmy.classbuddy.repository.HomeworkSubmissionRepository;
-import com.zmy.classbuddy.repository.StudentRepository;
+import com.zmy.classbuddy.mapper.HomeworkMapper;
+import com.zmy.classbuddy.mapper.HomeworkSubmissionMapper;
+import com.zmy.classbuddy.mapper.StudentMapper;
 import com.zmy.classbuddy.security.AccessControl;
 import com.zmy.classbuddy.security.AuthUser;
 import org.springframework.http.HttpStatus;
@@ -25,24 +25,24 @@ import java.time.LocalDateTime;
 public class HomeworkCommandService {
 
     private final HomeworkQueryService homeworkQueryService;
-    private final HomeworkRepository homeworkRepository;
-    private final HomeworkSubmissionRepository submissionRepository;
-    private final StudentRepository studentRepository;
+    private final HomeworkMapper homeworkMapper;
+    private final HomeworkSubmissionMapper submissionMapper;
+    private final StudentMapper studentMapper;
     private final StudentDirectory studentDirectory;
     private final NotificationService notificationService;
     private final AccessControl accessControl;
 
     public HomeworkCommandService(HomeworkQueryService homeworkQueryService,
-                                  HomeworkRepository homeworkRepository,
-                                  HomeworkSubmissionRepository submissionRepository,
-                                  StudentRepository studentRepository,
+                                  HomeworkMapper homeworkMapper,
+                                  HomeworkSubmissionMapper submissionMapper,
+                                  StudentMapper studentMapper,
                                   StudentDirectory studentDirectory,
                                   NotificationService notificationService,
                                   AccessControl accessControl) {
         this.homeworkQueryService = homeworkQueryService;
-        this.homeworkRepository = homeworkRepository;
-        this.submissionRepository = submissionRepository;
-        this.studentRepository = studentRepository;
+        this.homeworkMapper = homeworkMapper;
+        this.submissionMapper = submissionMapper;
+        this.studentMapper = studentMapper;
         this.studentDirectory = studentDirectory;
         this.notificationService = notificationService;
         this.accessControl = accessControl;
@@ -57,7 +57,7 @@ public class HomeworkCommandService {
                 request.subject(), request.content(), request.deadlineAt(), submitType,
                 user.role() == UserRole.ASSISTANT);
         entity.setCreatedAt(LocalDateTime.now());
-        HomeworkEntity saved = homeworkRepository.save(entity);
+        HomeworkEntity saved = homeworkMapper.save(entity);
 
         if (Status.PUBLISHED.equals(saved.getStatus())) {
             notifyClassStudents(saved.getClassId(), "新作业：" + saved.getTitle(), saved.getContent());
@@ -74,7 +74,7 @@ public class HomeworkCommandService {
         HomeworkEntity homework = homeworkQueryService.requireHomework(homeworkId);
         accessControl.requireClassAccess(user, homework.getClassId());
         homework.review(Boolean.TRUE.equals(request.approve()), user.id(), request.comment(), LocalDateTime.now());
-        HomeworkEntity saved = homeworkRepository.save(homework);
+        HomeworkEntity saved = homeworkMapper.save(homework);
         if (Boolean.TRUE.equals(request.approve())) {
             notifyClassStudents(saved.getClassId(), "作业已通过审批：" + saved.getTitle(), saved.getContent());
         } else {
@@ -94,7 +94,7 @@ public class HomeworkCommandService {
         accessControl.requireClassAccess(user, homework.getClassId());
         homework.checkSubmittable(LocalDateTime.now());
         StudentEntity student = studentDirectory.requireOrCreate(user.id(), homework.getClassId());
-        HomeworkSubmissionEntity submission = submissionRepository
+        HomeworkSubmissionEntity submission = submissionMapper
                 .findByHomeworkAndStudent(homework.getId(), student.getId())
                 .orElseGet(() -> {
                     HomeworkSubmissionEntity created = new HomeworkSubmissionEntity();
@@ -103,7 +103,7 @@ public class HomeworkCommandService {
                     return created;
                 });
         submission.submit(request.content(), JsonLists.toJson(request.imageUrls()), LocalDateTime.now());
-        HomeworkSubmissionEntity saved = submissionRepository.save(submission);
+        HomeworkSubmissionEntity saved = submissionMapper.save(submission);
         return HomeworkDtos.SubmissionResponse.from(saved);
     }
 
@@ -111,22 +111,22 @@ public class HomeworkCommandService {
     public HomeworkDtos.SubmissionResponse grade(AuthUser user, Long submissionId,
                                                  HomeworkDtos.GradeRequest request) {
         accessControl.requireStaff(user);
-        HomeworkSubmissionEntity submission = submissionRepository.findById(submissionId)
+        HomeworkSubmissionEntity submission = submissionMapper.selectById(submissionId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "提交记录不存在"));
         HomeworkEntity homework = homeworkQueryService.requireHomework(submission.getHomeworkId());
         accessControl.requireClassAccess(user, homework.getClassId());
 
         submission.grade(request.grade(), request.comment(), user.id(), LocalDateTime.now());
-        HomeworkSubmissionEntity saved = submissionRepository.save(submission);
+        HomeworkSubmissionEntity saved = submissionMapper.save(submission);
 
-        studentRepository.findById(submission.getStudentId()).ifPresent(student ->
+        studentMapper.selectById(submission.getStudentId()).ifPresent(student ->
                 notificationService.notify(student.getUserId(), Status.GRADE,
                         "作业已批改：" + homework.getTitle(), "成绩：" + request.grade()));
         return HomeworkDtos.SubmissionResponse.from(saved);
     }
 
     private void notifyClassStudents(Long classId, String title, String content) {
-        studentRepository.findActiveByClass(classId, Status.ACTIVE).forEach(student ->
+        studentMapper.findActiveByClass(classId, Status.ACTIVE).forEach(student ->
                 notificationService.notify(student.getUserId(), Status.HOMEWORK, title, content));
     }
 }

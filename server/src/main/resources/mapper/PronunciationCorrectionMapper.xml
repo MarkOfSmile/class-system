@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zmy.classbuddy.mapper.PronunciationCorrectionMapper">
+
+    <resultMap id="CorrectionMap" type="PronunciationCorrectionEntity">
+        <id column="id" property="id"/>
+        <result column="record_id" property="recordId"/>
+        <result column="corrector_id" property="correctorId"/>
+        <result column="audio_url" property="audioUrl"/>
+        <result column="tip" property="tip"/>
+        <result column="round" property="round"/>
+        <!-- is_read 与 Java 属性 read 不同名，必须显式映射 -->
+        <result column="is_read" property="read"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, record_id, corrector_id, audio_url, tip, `round`, is_read, created_at
+    </sql>
+
+    <select id="findByRecordIds" resultMap="CorrectionMap">
+        select <include refid="Base_Column_List"/>
+        from pronunciation_corrections
+        where record_id in
+        <foreach collection="recordIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        order by `round` asc, created_at asc
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into pronunciation_corrections (record_id, corrector_id, audio_url, tip,
+                                               `round`, is_read, created_at)
+        values (#{recordId}, #{correctorId}, #{audioUrl}, #{tip},
+                #{round}, #{read}, #{createdAt})
+    </insert>
+
+    <update id="updateById">
+        update pronunciation_corrections
+        set audio_url = #{audioUrl},
+            tip       = #{tip},
+            `round`   = #{round},
+            is_read   = #{read}
+        where id = #{id}
+    </update>
+
+</mapper>

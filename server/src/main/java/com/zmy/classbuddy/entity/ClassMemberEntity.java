@@ -1,30 +1,15 @@
 package com.zmy.classbuddy.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-
-@Entity
-@Table(name = "class_members")
 public class ClassMemberEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "class_id", nullable = false)
     private Long classId;
 
-    @Column(name = "user_id", nullable = false)
     private Long userId;
 
-    @Column(name = "role_in_class", length = 20, nullable = false)
     private String roleInClass;
 
-    @Column(name = "status", length = 20, nullable = false)
     private String status;
 
     public ClassMemberEntity() {

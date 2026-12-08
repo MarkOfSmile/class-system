@@ -6,10 +6,10 @@ import com.zmy.classbuddy.dto.CheckinDtos;
 import com.zmy.classbuddy.entity.CheckinRecordEntity;
 import com.zmy.classbuddy.entity.CheckinTaskEntity;
 import com.zmy.classbuddy.entity.UserRole;
-import com.zmy.classbuddy.repository.CheckinRecordRepository;
-import com.zmy.classbuddy.repository.CheckinTaskRepository;
-import com.zmy.classbuddy.repository.PronunciationCorrectionRepository;
-import com.zmy.classbuddy.repository.StudentRepository;
+import com.zmy.classbuddy.mapper.CheckinRecordMapper;
+import com.zmy.classbuddy.mapper.CheckinTaskMapper;
+import com.zmy.classbuddy.mapper.PronunciationCorrectionMapper;
+import com.zmy.classbuddy.mapper.StudentMapper;
 import com.zmy.classbuddy.security.AccessControl;
 import com.zmy.classbuddy.security.AuthUser;
 import com.zmy.classbuddy.service.CheckinQueryService;
@@ -38,13 +38,13 @@ import static org.mockito.Mockito.when;
 class CheckinQueryServiceTest {
 
     @Mock
-    private CheckinTaskRepository taskRepository;
+    private CheckinTaskMapper taskMapper;
     @Mock
-    private CheckinRecordRepository recordRepository;
+    private CheckinRecordMapper recordMapper;
     @Mock
-    private PronunciationCorrectionRepository correctionRepository;
+    private PronunciationCorrectionMapper correctionMapper;
     @Mock
-    private StudentRepository studentRepository;
+    private StudentMapper studentMapper;
     @Mock
     private StudentDirectory studentDirectory;
     @Mock
@@ -53,8 +53,8 @@ class CheckinQueryServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CheckinQueryService(taskRepository, recordRepository, correctionRepository,
-                studentRepository, studentDirectory, accessControl);
+        service = new CheckinQueryService(taskMapper, recordMapper, correctionMapper,
+                studentMapper, studentDirectory, accessControl);
     }
 
     @Test
@@ -63,7 +63,7 @@ class CheckinQueryServiceTest {
         ApiException error = assertThrows(ApiException.class, () -> service.listTasks(
                 new AuthUser(3L, UserRole.STUDENT, "学生"), 2L));
         assertEquals(HttpStatus.FORBIDDEN, error.getStatus());
-        verify(taskRepository, never()).findByClassIds(org.mockito.ArgumentMatchers.any());
+        verify(taskMapper, never()).findByClassIds(org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -76,8 +76,8 @@ class CheckinQueryServiceTest {
     void listRecordsFiltersStudentOwnRecords() {
         AuthUser student = new AuthUser(3L, UserRole.STUDENT, "学生");
         LocalDate date = LocalDate.of(2026, 12, 8);
-        when(taskRepository.findById(1L)).thenReturn(Optional.of(task(1L, Status.ACTIVE)));
-        when(recordRepository.findByTaskAndDate(1L, date)).thenReturn(List.of(record(1L, 7L), record(2L, 8L)));
+        when(taskMapper.selectById(1L)).thenReturn(Optional.of(task(1L, Status.ACTIVE)));
+        when(recordMapper.findByTaskAndDate(1L, date)).thenReturn(List.of(record(1L, 7L), record(2L, 8L)));
         when(studentDirectory.findStudentId(3L)).thenReturn(Optional.of(7L));
         List<CheckinDtos.RecordResponse> records = service.listRecords(student, 1L, date);
         assertEquals(1, records.size());
@@ -86,7 +86,7 @@ class CheckinQueryServiceTest {
 
     @Test
     void requireTaskThrowsNotFound() {
-        when(taskRepository.findById(9L)).thenReturn(Optional.empty());
+        when(taskMapper.selectById(9L)).thenReturn(Optional.empty());
         ApiException error = assertThrows(ApiException.class, () -> service.requireTask(9L));
         assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
         assertEquals("打卡任务不存在", error.getMessage());
@@ -94,7 +94,7 @@ class CheckinQueryServiceTest {
 
     @Test
     void requireParentRecordUsesParentMessage() {
-        when(recordRepository.findById(9L)).thenReturn(Optional.empty());
+        when(recordMapper.selectById(9L)).thenReturn(Optional.empty());
         ApiException error = assertThrows(ApiException.class, () -> service.requireParentRecord(9L));
         assertEquals("父记录不存在", error.getMessage());
     }

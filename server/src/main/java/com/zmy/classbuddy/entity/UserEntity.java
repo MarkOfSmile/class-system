@@ -1,52 +1,30 @@
 package com.zmy.classbuddy.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
-
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "users")
 public class UserEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "openid", length = 64, unique = true)
     private String openid;
 
-    @Column(name = "phone", length = 20, unique = true)
     private String phone;
 
-    @Column(name = "display_name", length = 64, nullable = false)
+    /** 登录账号，唯一；为空表示该用户只能通过 openid 登录 */
+    private String username;
+
+    /** BCrypt 密码散列；为空表示仍使用系统默认密码 */
+    private String passwordHash;
+
     private String displayName;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "role", length = 20, nullable = false)
     private UserRole role;
 
-    @Column(name = "status", length = 20, nullable = false)
     private String status;
 
-    @Column(name = "created_at", nullable = false, updatable = false, columnDefinition = "DATETIME(3)")
     private LocalDateTime createdAt;
 
     public UserEntity() {
-    }
-
-    @PrePersist
-    void onCreate() {
-        if (createdAt == null) {
-            createdAt = LocalDateTime.now();
-        }
     }
 
     public Long getId() {
@@ -71,6 +49,22 @@ public class UserEntity {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 
     public String getDisplayName() {

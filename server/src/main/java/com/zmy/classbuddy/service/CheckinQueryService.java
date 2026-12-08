@@ -7,10 +7,10 @@ import com.zmy.classbuddy.entity.CheckinRecordEntity;
 import com.zmy.classbuddy.entity.CheckinTaskEntity;
 import com.zmy.classbuddy.entity.PronunciationCorrectionEntity;
 import com.zmy.classbuddy.entity.UserRole;
-import com.zmy.classbuddy.repository.CheckinRecordRepository;
-import com.zmy.classbuddy.repository.CheckinTaskRepository;
-import com.zmy.classbuddy.repository.PronunciationCorrectionRepository;
-import com.zmy.classbuddy.repository.StudentRepository;
+import com.zmy.classbuddy.mapper.CheckinRecordMapper;
+import com.zmy.classbuddy.mapper.CheckinTaskMapper;
+import com.zmy.classbuddy.mapper.PronunciationCorrectionMapper;
+import com.zmy.classbuddy.mapper.StudentMapper;
 import com.zmy.classbuddy.security.AccessControl;
 import com.zmy.classbuddy.security.AuthUser;
 import org.springframework.http.HttpStatus;
@@ -31,23 +31,23 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class CheckinQueryService {
 
-    private final CheckinTaskRepository taskRepository;
-    private final CheckinRecordRepository recordRepository;
-    private final PronunciationCorrectionRepository correctionRepository;
-    private final StudentRepository studentRepository;
+    private final CheckinTaskMapper taskMapper;
+    private final CheckinRecordMapper recordMapper;
+    private final PronunciationCorrectionMapper correctionMapper;
+    private final StudentMapper studentMapper;
     private final StudentDirectory studentDirectory;
     private final AccessControl accessControl;
 
-    public CheckinQueryService(CheckinTaskRepository taskRepository,
-                               CheckinRecordRepository recordRepository,
-                               PronunciationCorrectionRepository correctionRepository,
-                               StudentRepository studentRepository,
+    public CheckinQueryService(CheckinTaskMapper taskMapper,
+                               CheckinRecordMapper recordMapper,
+                               PronunciationCorrectionMapper correctionMapper,
+                               StudentMapper studentMapper,
                                StudentDirectory studentDirectory,
                                AccessControl accessControl) {
-        this.taskRepository = taskRepository;
-        this.recordRepository = recordRepository;
-        this.correctionRepository = correctionRepository;
-        this.studentRepository = studentRepository;
+        this.taskMapper = taskMapper;
+        this.recordMapper = recordMapper;
+        this.correctionMapper = correctionMapper;
+        this.studentMapper = studentMapper;
         this.studentDirectory = studentDirectory;
         this.accessControl = accessControl;
     }
@@ -61,7 +61,7 @@ public class CheckinQueryService {
         if (targets.isEmpty()) {
             return List.of();
         }
-        return taskRepository.findByClassIds(targets).stream()
+        return taskMapper.findByClassIds(targets).stream()
                 .map(CheckinDtos.TaskResponse::from)
                 .toList();
     }
@@ -70,8 +70,8 @@ public class CheckinQueryService {
         CheckinTaskEntity task = requireTask(taskId);
         accessControl.requireClassAccess(user, task.getClassId());
         List<CheckinRecordEntity> records = date == null
-                ? recordRepository.findByTask(taskId)
-                : recordRepository.findByTaskAndDate(taskId, date);
+                ? recordMapper.findByTask(taskId)
+                : recordMapper.findByTaskAndDate(taskId, date);
         if (user.role() == UserRole.STUDENT) {
             Long studentId = studentDirectory.findStudentId(user.id()).orElse(null);
             if (studentId == null) {
@@ -96,12 +96,12 @@ public class CheckinQueryService {
             }
         }
         // 唯一约束 (task_id, student_id, checkin_date, round) 保证这些记录属于同一条重录链
-        List<CheckinRecordEntity> chain = recordRepository.findChain(
+        List<CheckinRecordEntity> chain = recordMapper.findChain(
                 current.getTaskId(), current.getStudentId(), current.getCheckinDate());
         List<Long> recordIds = chain.stream().map(CheckinRecordEntity::getId).toList();
         Map<Long, List<CheckinDtos.CorrectionResponse>> corrections = recordIds.isEmpty()
                 ? Map.of()
-                : correctionRepository.findByRecordIds(recordIds).stream()
+                : correctionMapper.findByRecordIds(recordIds).stream()
                 .collect(Collectors.groupingBy(PronunciationCorrectionEntity::getRecordId,
                         Collectors.mapping(CheckinDtos.CorrectionResponse::from, Collectors.toList())));
         List<CheckinDtos.ChainNode> nodes = chain.stream()
@@ -121,17 +121,17 @@ public class CheckinQueryService {
         LocalDate start = (weekStart == null ? LocalDate.now() : weekStart).with(DayOfWeek.MONDAY);
         LocalDate end = start.plusDays(6);
 
-        List<CheckinTaskEntity> tasks = taskRepository.findActiveByClass(classId, Status.ACTIVE);
+        List<CheckinTaskEntity> tasks = taskMapper.findActiveByClass(classId, Status.ACTIVE);
         List<Long> taskIds = tasks.stream().map(CheckinTaskEntity::getId).toList();
         boolean studentView = user.role() == UserRole.STUDENT;
         Long ownStudentId = studentView ? studentDirectory.findStudentId(user.id()).orElse(null) : null;
         long studentCount = studentView
                 ? (ownStudentId == null ? 0L : 1L)
-                : studentRepository.findActiveByClass(classId, Status.ACTIVE).size();
+                : studentMapper.findActiveByClass(classId, Status.ACTIVE).size();
 
         List<CheckinRecordEntity> records = taskIds.isEmpty()
                 ? List.of()
-                : recordRepository.findWeekly(taskIds, start, end);
+                : recordMapper.findWeekly(taskIds, start, end);
         if (studentView) {
             records = records.stream()
                     .filter(record -> Objects.equals(record.getStudentId(), ownStudentId))
@@ -159,19 +159,19 @@ public class CheckinQueryService {
 
     /** 查找打卡任务，不存在时 404；供命令服务复用。 */
     public CheckinTaskEntity requireTask(Long taskId) {
-        return taskRepository.findById(taskId)
+        return taskMapper.selectById(taskId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "打卡任务不存在"));
     }
 
     /** 查找打卡记录，不存在时 404；供命令服务复用。 */
     public CheckinRecordEntity requireRecord(Long recordId) {
-        return recordRepository.findById(recordId)
+        return recordMapper.selectById(recordId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "打卡记录不存在"));
     }
 
     /** 查找重录父记录，不存在时 404（沿用“父记录不存在”语义）；供命令服务复用。 */
     public CheckinRecordEntity requireParentRecord(Long parentRecordId) {
-        return recordRepository.findById(parentRecordId)
+        return recordMapper.selectById(parentRecordId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "父记录不存在"));
     }
 }

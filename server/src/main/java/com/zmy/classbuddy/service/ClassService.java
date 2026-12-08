@@ -7,10 +7,10 @@ import com.zmy.classbuddy.entity.ClassEntity;
 import com.zmy.classbuddy.entity.ClassMemberEntity;
 import com.zmy.classbuddy.entity.ClassRole;
 import com.zmy.classbuddy.entity.UserEntity;
-import com.zmy.classbuddy.repository.ClassMemberRepository;
-import com.zmy.classbuddy.repository.ClassRepository;
-import com.zmy.classbuddy.repository.StudentRepository;
-import com.zmy.classbuddy.repository.UserRepository;
+import com.zmy.classbuddy.mapper.ClassMemberMapper;
+import com.zmy.classbuddy.mapper.ClassMapper;
+import com.zmy.classbuddy.mapper.StudentMapper;
+import com.zmy.classbuddy.mapper.UserMapper;
 import com.zmy.classbuddy.security.AccessControl;
 import com.zmy.classbuddy.security.AuthUser;
 import org.springframework.http.HttpStatus;
@@ -30,23 +30,23 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class ClassService {
 
-    private final ClassRepository classRepository;
-    private final ClassMemberRepository classMemberRepository;
-    private final UserRepository userRepository;
-    private final StudentRepository studentRepository;
+    private final ClassMapper classMapper;
+    private final ClassMemberMapper classMemberMapper;
+    private final UserMapper userMapper;
+    private final StudentMapper studentMapper;
     private final StudentDirectory studentDirectory;
     private final AccessControl accessControl;
 
-    public ClassService(ClassRepository classRepository,
-                        ClassMemberRepository classMemberRepository,
-                        UserRepository userRepository,
-                        StudentRepository studentRepository,
+    public ClassService(ClassMapper classMapper,
+                        ClassMemberMapper classMemberMapper,
+                        UserMapper userMapper,
+                        StudentMapper studentMapper,
                         StudentDirectory studentDirectory,
                         AccessControl accessControl) {
-        this.classRepository = classRepository;
-        this.classMemberRepository = classMemberRepository;
-        this.userRepository = userRepository;
-        this.studentRepository = studentRepository;
+        this.classMapper = classMapper;
+        this.classMemberMapper = classMemberMapper;
+        this.userMapper = userMapper;
+        this.studentMapper = studentMapper;
         this.studentDirectory = studentDirectory;
         this.accessControl = accessControl;
     }
@@ -56,7 +56,7 @@ public class ClassService {
         if (ids.isEmpty()) {
             return List.of();
         }
-        return classRepository.findAllById(ids).stream()
+        return classMapper.selectByIds(ids).stream()
                 .map(ClassDtos.ClassResponse::from)
                 .sorted(Comparator.comparing(ClassDtos.ClassResponse::id).reversed())
                 .toList();
@@ -70,24 +70,24 @@ public class ClassService {
         entity.setSchoolName(request.schoolName());
         entity.setStatus(Status.ACTIVE);
         entity.setCreatedAt(LocalDateTime.now());
-        ClassEntity saved = classRepository.save(entity);
+        ClassEntity saved = classMapper.save(entity);
 
         ClassMemberEntity membership = new ClassMemberEntity();
         membership.setClassId(saved.getId());
         membership.setUserId(user.id());
         membership.setRoleInClass(ClassRole.ADMIN.name());
         membership.setStatus(Status.ACTIVE);
-        classMemberRepository.save(membership);
+        classMemberMapper.save(membership);
 
         return ClassDtos.ClassResponse.from(saved);
     }
 
     public List<ClassDtos.ClassMemberResponse> members(AuthUser user, Long classId) {
         accessControl.requireClassAccess(user, classId);
-        List<ClassMemberEntity> members = classMemberRepository.findActiveByClass(classId, Status.ACTIVE);
+        List<ClassMemberEntity> members = classMemberMapper.findActiveByClass(classId, Status.ACTIVE);
         List<Long> userIds = members.stream().map(ClassMemberEntity::getUserId).toList();
         Map<Long, String> names = userIds.isEmpty() ? Map.of()
-                : userRepository.findAllById(userIds).stream()
+                : userMapper.selectByIds(userIds).stream()
                 .collect(Collectors.toMap(UserEntity::getId, UserEntity::getDisplayName, (a, b) -> a));
         return members.stream()
                 .map(member -> new ClassDtos.ClassMemberResponse(member.getId(), member.getClassId(),
@@ -101,9 +101,9 @@ public class ClassService {
                                                    ClassDtos.AddMemberRequest request) {
         accessControl.requireClassManager(user, classId);
         ClassRole classRole = parseClassRole(request.roleInClass());
-        UserEntity target = userRepository.findById(request.userId())
+        UserEntity target = userMapper.selectById(request.userId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "用户不存在"));
-        classMemberRepository.findByClassAndUser(classId, target.getId()).ifPresent(existing -> {
+        classMemberMapper.findByClassAndUser(classId, target.getId()).ifPresent(existing -> {
             throw new ApiException(HttpStatus.CONFLICT, "该用户已是班级成员");
         });
 
@@ -112,7 +112,7 @@ public class ClassService {
         membership.setUserId(target.getId());
         membership.setRoleInClass(classRole.name());
         membership.setStatus(Status.ACTIVE);
-        ClassMemberEntity saved = classMemberRepository.save(membership);
+        ClassMemberEntity saved = classMemberMapper.save(membership);
 
         if (classRole == ClassRole.STUDENT) {
             studentDirectory.requireOrCreate(target.getId(), classId);
@@ -124,14 +124,14 @@ public class ClassService {
     @Transactional
     public void removeMember(AuthUser user, Long classId, Long userId) {
         accessControl.requireClassManager(user, classId);
-        long deleted = classMemberRepository.deleteByClassIdAndUserId(classId, userId);
+        long deleted = classMemberMapper.deleteByClassIdAndUserId(classId, userId);
         if (deleted == 0) {
             throw new ApiException(HttpStatus.NOT_FOUND, "班级成员不存在");
         }
-        studentRepository.findByUserId(userId).ifPresent(student -> {
+        studentMapper.findByUserId(userId).ifPresent(student -> {
             if (Objects.equals(student.getClassId(), classId)) {
                 student.setStatus(Status.INACTIVE);
-                studentRepository.save(student);
+                studentMapper.save(student);
             }
         });
     }
