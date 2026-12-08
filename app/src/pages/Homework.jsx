@@ -48,7 +48,7 @@ export default function Homework({ role, profile }) {
         <label>科目</label>
         <div className="chips">{['语文', '数学', '英语', '科学'].map(s => <button type="button" key={s} className={subject === s ? 'on' : ''} onClick={() => setSubject(s)}>{s}</button>)}</div>
         <label>要求</label><textarea value={content} onChange={e => setContent(e.target.value)} placeholder="作业内容与要求" />
-        <label>截止时间</label><input value={deadline} onChange={e => setDeadline(e.target.value)} placeholder="例如：今天 20:00" />
+        <label>截止时间</label><input type="datetime-local" value={deadline} onChange={e => setDeadline(e.target.value)} />
         <button className="primary" disabled={busy}>{busy ? '发布中…' : '发布作业'}</button>
       </form>}
     </div>

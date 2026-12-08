@@ -15,7 +15,7 @@ export default function Mine({ profile, onRole, onSignOut, session }) {
       {Object.entries(ROLE_CN).map(([k, v]) => <button key={k} className={profile.role === k ? 'on' : ''} onClick={() => onRole(k)}>{v}</button>)}
     </div>
     <SectionTitle>账号信息</SectionTitle>
-    <div className="card"><div className="kv"><span>登录账号</span><span className="muted">{session?.user?.phone || session?.user?.email || '已登录'}</span></div>
+    <div className="card"><div className="kv"><span>登录账号</span><span className="muted">{session?.user?.username || session?.user?.name || '已登录'}</span></div>
       <div className="kv"><span>当前班级</span><span>{profile.class_name}</span></div></div>
     <button className="danger" onClick={onSignOut}>退出登录</button>
   </div>

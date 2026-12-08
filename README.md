@@ -57,7 +57,7 @@
 | --- | --- |
 | Web 前端 | React 18、Vite、JavaScript |
 | Java 后端 | Spring Boot 3、Java 17、Spring Security、JWT |
-| 数据访问 | Spring Data JPA、Flyway |
+| 数据访问 | MyBatis（XML 手写 SQL）、Flyway |
 | 自建数据库 | MySQL 8.4 LTS |
 | 当前线上数据层 | 平台云服务（PostgreSQL） |
 | 小程序 | 原生 WXML / WXSS / JavaScript |
@@ -130,15 +130,26 @@ cd /Users/ken/IdeaProjects/code/class-system/server
 mvn spring-boot:run
 ```
 
-默认端口：`8080`。首次启动会通过 Flyway 自动创建 10 张业务表。
+默认端口：`8080`。首次启动会通过 Flyway 自动创建业务表（当前到 V3）。
 
-开发登录示例：
+首次启动会自动写入演示数据（可用 `SEED_DEMO_DATA=false` 关闭）：
+
+| 账号 | 密码 | 角色 |
+| --- | --- | --- |
+| `admin` | `admin` | 管理员 |
+| `teacher` | `111111` | 老师 |
+| `student` | `111111` | 学生 |
+
+账号密码登录：
 
 ```bash
-curl -X POST http://localhost:8080/api/auth/dev-login \
+curl -X POST http://localhost:8080/api/auth/password-login \
   -H 'Content-Type: application/json' \
-  -d '{"displayName":"Admin","role":"ADMIN"}'
+  -d '{"username":"admin","password":"admin"}'
 ```
+
+> 未单独设置密码的账号统一使用默认密码 `111111`，首次登录成功后自动写入 BCrypt 散列。
+> 生产环境用 `ALLOW_DEFAULT_PASSWORD=false` 关闭该兜底。
 
 返回令牌后，后续请求携带：
 
@@ -154,7 +165,13 @@ npm install
 npm run dev
 ```
 
-默认地址：`http://localhost:5173`。
+默认地址：`http://localhost:5173`。登录使用账号密码，页面上可直接点击填入演示账号。
+
+前端默认请求 `http://localhost:8080`。后端部署到其他地址时用环境变量覆盖：
+
+```bash
+VITE_API_BASE=https://api.example.com npm run build
+```
 
 构建：
 
@@ -203,6 +220,7 @@ java -jar target/class-buddy-server-0.1.0.jar --spring.profiles.active=cloud
 
 | 模块 | 方法 | 路径 | 说明 |
 | --- | --- | --- | --- |
+| 认证 | POST | `/api/auth/password-login` | 账号密码登录 |
 | 认证 | POST | `/api/auth/wx-login` | 微信登录 |
 | 认证 | POST | `/api/auth/dev-login` | 开发登录，仅 dev 环境 |
 | 认证 | GET | `/api/auth/me` | 当前用户 |
