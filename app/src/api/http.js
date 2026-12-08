@@ -1,6 +1,7 @@
 /* ============ Java 后端 HTTP 客户端 ============ */
-// 后端地址：默认本机 8080，打包时可用 VITE_API_BASE 覆盖（例如 https://api.example.com）
-const BASE = (import.meta.env.VITE_API_BASE || 'http://localhost:8080').replace(/\/+$/, '')
+// 默认本机 8080；用 VITE_API_BASE='' 构建则走同源相对路径（Nginx 反代 /api 的场景）
+const RAW_BASE = import.meta.env.VITE_API_BASE
+const BASE = (RAW_BASE === undefined ? 'http://localhost:8080' : RAW_BASE).replace(/\/+$/, '')
 
 const TOKEN_KEY = 'cb_token'
 

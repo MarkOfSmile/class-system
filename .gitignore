@@ -4,8 +4,13 @@
 # Node / frontend
 node_modules/
 dist/
+dist-server/
+dist-deploy/
 .vite/
 *.local
+
+# 部署包产物
+*.tar.gz
 
 # Java / Maven
 server/target/

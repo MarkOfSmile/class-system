@@ -23,6 +23,15 @@ mkdir -p /opt/class-buddy
 install -o classbuddy -g classbuddy -m 0644 class-buddy-server.jar /opt/class-buddy/class-buddy-server.jar
 install -m 0644 class-buddy-server.service /etc/systemd/system/class-buddy-server.service
 
+# 前端静态文件（存在 web/ 才安装），由 Nginx 直接托管
+if [[ -d web ]]; then
+  rm -rf /opt/class-buddy/web
+  mkdir -p /opt/class-buddy/web
+  cp -r web/. /opt/class-buddy/web/
+  chown -R classbuddy:classbuddy /opt/class-buddy/web
+  chmod -R a+r /opt/class-buddy/web
+fi
+
 if [[ ! -f /etc/class-buddy.env ]]; then
   install -m 0600 class-buddy.env.example /etc/class-buddy.env
   echo "已生成 /etc/class-buddy.env，请填写数据库连接和 JWT 密钥后重新执行脚本"
