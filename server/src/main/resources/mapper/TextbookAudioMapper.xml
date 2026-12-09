@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zmy.classbuddy.mapper.TextbookAudioMapper">
+
+    <resultMap id="AudioMap" type="TextbookAudioEntity">
+        <id column="id" property="id"/>
+        <result column="unit_id" property="unitId"/>
+        <result column="title" property="title"/>
+        <result column="audio_url" property="audioUrl"/>
+        <result column="duration_sec" property="durationSec"/>
+        <result column="skill" property="skill"/>
+        <result column="page_ref" property="pageRef"/>
+        <result column="transcript" property="transcript"/>
+        <result column="sort_no" property="sortNo"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <sql id="Columns">id, unit_id, title, audio_url, duration_sec, skill, page_ref, transcript,
+        sort_no, status, created_at</sql>
+
+    <select id="findByUnit" resultMap="AudioMap">
+        select <include refid="Columns"/> from textbook_audio
+        where unit_id = #{unitId} order by sort_no asc, id asc
+    </select>
+
+    <select id="findByUnitIds" resultMap="AudioMap">
+        select <include refid="Columns"/> from textbook_audio
+        where unit_id in
+        <foreach collection="unitIds" item="item" open="(" separator="," close=")">#{item}</foreach>
+        order by sort_no asc, id asc
+    </select>
+
+    <select id="selectById" resultMap="AudioMap">
+        select <include refid="Columns"/> from textbook_audio where id = #{id}
+    </select>
+
+    <select id="countReferences" resultType="int">
+        select (select count(*) from homework where textbook_audio_id = #{id})
+             + (select count(*) from checkin_tasks where textbook_audio_id = #{id})
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into textbook_audio (unit_id, title, audio_url, duration_sec, skill, page_ref,
+                                    transcript, sort_no, status, created_at)
+        values (#{unitId}, #{title}, #{audioUrl}, #{durationSec}, #{skill}, #{pageRef},
+                #{transcript}, #{sortNo}, #{status}, #{createdAt})
+    </insert>
+
+    <update id="updateById">
+        update textbook_audio set title = #{title}, audio_url = #{audioUrl},
+            duration_sec = #{durationSec}, skill = #{skill}, page_ref = #{pageRef},
+            transcript = #{transcript}, sort_no = #{sortNo}, status = #{status}
+        where id = #{id}
+    </update>
+</mapper>

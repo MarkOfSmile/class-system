@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zmy.classbuddy.mapper.WeeklyReportItemMapper">
+
+    <resultMap id="ItemMap" type="WeeklyReportItemEntity">
+        <id column="id" property="id"/>
+        <result column="report_id" property="reportId"/>
+        <result column="student_id" property="studentId"/>
+        <result column="listen_result" property="listenResult"/>
+        <result column="read_result" property="readResult"/>
+        <result column="recite_result" property="reciteResult"/>
+        <result column="listen_note" property="listenNote"/>
+        <result column="read_note" property="readNote"/>
+        <result column="recite_note" property="reciteNote"/>
+        <result column="rank_no" property="rankNo"/>
+        <result column="is_manual" property="manual"/>
+    </resultMap>
+
+    <sql id="Columns">id, report_id, student_id, listen_result, read_result, recite_result,
+        listen_note, read_note, recite_note, rank_no, is_manual</sql>
+
+    <select id="findByReport" resultMap="ItemMap">
+        select <include refid="Columns"/> from weekly_report_items
+        where report_id = #{reportId} order by rank_no asc, student_id asc
+    </select>
+
+    <select id="findByReportIds" resultMap="ItemMap">
+        select <include refid="Columns"/> from weekly_report_items
+        where report_id in
+        <foreach collection="reportIds" item="item" open="(" separator="," close=")">#{item}</foreach>
+    </select>
+
+    <select id="selectByReportAndStudent" resultMap="ItemMap">
+        select <include refid="Columns"/> from weekly_report_items
+        where report_id = #{reportId} and student_id = #{studentId} limit 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into weekly_report_items (report_id, student_id, listen_result, read_result,
+                                         recite_result, listen_note, read_note, recite_note,
+                                         rank_no, is_manual)
+        values (#{reportId}, #{studentId}, #{listenResult}, #{readResult}, #{reciteResult},
+                #{listenNote}, #{readNote}, #{reciteNote}, #{rankNo}, #{manual})
+    </insert>
+
+    <update id="updateById">
+        update weekly_report_items set listen_result = #{listenResult}, read_result = #{readResult},
+            recite_result = #{reciteResult}, listen_note = #{listenNote}, read_note = #{readNote},
+            recite_note = #{reciteNote}, rank_no = #{rankNo}, is_manual = #{manual}
+        where id = #{id}
+    </update>
+</mapper>

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>班级小管家 · 教材音频作业与听读背周报（交互原型）</title>
+<style>
+  :root{--brand:#4F7CFF;--brand-dark:#3A63E0;--brand-soft:#EDF2FF;--green:#10B981;--green-soft:#E8F8F2;--orange:#FF9F43;--red:#EF4444;--ink:#1F2937;--ink2:#5B6472;--ink3:#98A2B3;--bg:#F4F6FA;--line:#E9EDF4;--card:#fff}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+  button,input,textarea,select{font-family:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:960px;margin:0 auto;padding:0 16px 80px}
+  header{background:linear-gradient(125deg,#4F7CFF,#7BA6FF);color:#fff;padding:22px 16px 18px}
+  header .inner{max-width:960px;margin:0 auto}
+  header h1{font-size:19px;font-weight:700}
+  header p{font-size:12px;opacity:.9;margin-top:5px}
+  .badge-proto{display:inline-block;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.5);border-radius:20px;padding:3px 10px;font-size:11px;margin-left:8px;vertical-align:middle}
+  nav{display:flex;gap:6px;overflow-x:auto;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  nav .inner{max-width:960px;display:flex;gap:6px;margin:0 auto;width:100%}
+  nav button{border:1px solid var(--line);background:#fff;color:var(--ink2);border-radius:20px;padding:8px 14px;font-size:12.5px;white-space:nowrap}
+  nav button.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand);font-weight:700}
+  .page{display:none;padding-top:18px}
+  .page.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+  .card h3{font-size:14px;margin-bottom:10px}
+  .muted{color:var(--ink3)}
+  .small{font-size:11.5px}
+  .row{display:flex;align-items:center;gap:10px}
+  .space{justify-content:space-between}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:620px){.grid2{grid-template-columns:1fr}}
+  .tag{display:inline-block;font-size:10.5px;font-weight:600;color:var(--brand);background:var(--brand-soft);padding:4px 9px;border-radius:6px;margin-right:5px}
+  .tag.g{color:#0B8F67;background:var(--green-soft)}
+  .tag.o{color:#B96A10;background:#FFF4E5}
+  .tag.r{color:#B91C1C;background:#FEE2E2}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 13px;font-size:12px;color:var(--ink2)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  .btn.ghost{border-color:var(--brand);color:var(--brand);background:#fff}
+  .btn.sm{padding:5px 10px;font-size:11px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  label{display:block;font-size:12px;color:var(--ink2);font-weight:600;margin:12px 0 6px}
+  input,select,textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 11px;font-size:13px;background:#fff;color:var(--ink);outline:none}
+  input:focus,textarea:focus,select:focus{border-color:var(--brand)}
+  textarea{min-height:76px;resize:vertical}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chips button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 13px;font-size:12px;color:var(--ink2)}
+  .chips button.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand);font-weight:700}
+  .list-item{border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:8px;background:#fff}
+  .list-item.active{border-color:var(--brand);background:var(--brand-soft)}
+  .play{width:30px;height:30px;border-radius:50%;border:1px solid var(--brand);color:var(--brand);background:#fff;font-size:12px;flex:none}
+  .wave{height:34px;display:flex;align-items:center;gap:2px}
+  .wave i{display:block;width:3px;background:var(--brand);border-radius:2px;opacity:.75}
+  .divider{height:1px;background:var(--line);margin:14px 0}
+  .toast{position:fixed;left:50%;top:20px;transform:translateX(-50%);background:#1F2937;color:#fff;border-radius:10px;padding:11px 16px;font-size:12.5px;z-index:100;box-shadow:0 10px 28px rgba(17,24,39,.22);display:none;max-width:88%}
+  .toast.ok{background:#0B8F67}.toast.err{background:#B91C1C}
+  .section-title{font-size:14px;font-weight:700;margin:20px 0 11px;padding-left:10px;border-left:3px solid var(--brand)}
+  .notice{background:#FFF8E6;border:1px solid #FFE2A8;color:#8A5A00;border-radius:10px;padding:11px 13px;font-size:12px;line-height:1.6;margin-bottom:12px}
+  /* --- 手写周报样式 --- */
+  .report{background:#fff;border:1px solid #D8DEE9;border-radius:8px;overflow:hidden;box-shadow:0 4px 18px rgba(31,41,55,.06)}
+  .report-head{padding:14px 14px 10px;border-bottom:2px solid #B8C0CC}
+  .report-head .title{font-family:"KaiTi","STKaiti",serif;font-size:19px;font-weight:700;letter-spacing:1px}
+  .report-head .sub{font-family:"KaiTi","STKaiti",serif;font-size:14px;color:var(--ink2);margin-top:4px}
+  .report-head .right{float:right;font-family:"KaiTi","STKaiti",serif;color:#2E8BC0;font-size:16px}
+  .rtable{width:100%;border-collapse:collapse;font-family:"KaiTi","STKaiti","PingFang SC",serif}
+  .rtable th,.rtable td{border-bottom:1px solid #D8DEE9;padding:12px 10px;text-align:left;vertical-align:top;font-size:15px;line-height:1.5}
+  .rtable th{font-size:16px;font-weight:700;background:#FAFBFD}
+  .rtable th.col2,.rtable td.col2{width:9%}
+  .rtable th.col3,.rtable td.col3{width:34%}
+  .rtable th.col4,.rtable td.col4{width:35%}
+  .rtable td.name{font-size:17px;font-weight:600;white-space:nowrap}
+  .mark-s{color:#111;font-size:22px;line-height:1}
+  .mark-x{color:var(--red);font-size:22px;line-height:1}
+  .mark-none{color:#CBD2DC;font-size:18px}
+  .note{font-size:14px;color:#374151;word-break:break-word}
+  .rank{display:inline-flex;width:22px;height:22px;border:1.5px solid var(--ink);border-radius:50%;align-items:center;justify-content:center;font-size:13px;margin-right:6px;font-family:serif}
+  .cell-edit{cursor:pointer;border-radius:6px;transition:background .15s}
+  .cell-edit:hover{background:#FFF7E6;outline:1px dashed var(--orange)}
+  .hint{font-size:11px;color:var(--ink3);margin-top:8px}
+  .modal-mask{position:fixed;inset:0;background:rgba(17,24,39,.42);z-index:80;display:none;align-items:flex-end;justify-content:center}
+  .modal-mask.on{display:flex}
+  .modal{width:100%;max-width:520px;background:#fff;border-radius:16px 16px 0 0;padding:18px 16px 24px}
+  .modal h4{font-size:14px;margin-bottom:10px}
+  .modal-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:14px}
+  .issue{background:#F6EBFC;border-radius:8px;padding:8px 10px;font-size:12px;margin-top:7px;color:#6D28D9}
+  .answer{background:#F0FDF4;border:1px solid #BBF7D0;border-radius:8px;padding:9px 11px;font-size:12.5px;margin-top:8px}
+</style>
+</head>
+<body>
+<header><div class="inner">
+  <h1>班级小管家 <span class="badge-proto">交互原型 v1 · 无需后端</span></h1>
+  <p>教材音频作业 · 发音错词标注 · 周三初稿 / 周五终稿听读背周报</p>
+</div></header>
+<nav><div class="inner">
+  <button class="on" data-page="books">① 教材库</button>
+  <button data-page="publish">② 发布作业</button>
+  <button data-page="checkin">③ 打卡与标注</button>
+  <button data-page="draft">④ 周三初稿</button>
+  <button data-page="final">⑤ 周五终稿</button>
+</div></nav>
+<div class="toast" id="toast"></div>
+
+<div class="wrap">
+  <!-- ============ 教材库 ============ -->
+  <section class="page on" id="page-books">
+    <div class="notice">这是<b>内置教材库</b>的三级结构：教材 → 单元 → 配套音频。点教材/单元逐级展开，音频会带着页码范围与技能类型，供发布作业时直接选用。</div>
+    <div class="section-title">教材 → 单元 → 音频</div>
+    <div class="grid2">
+      <div class="card">
+        <h3>教材</h3>
+        <div id="bookList"></div>
+        <button class="btn ghost sm" style="margin-top:9px" onclick="toast('原型演示：实际会调用文件上传导入教材')">＋ 导入教材</button>
+      </div>
+      <div>
+        <div class="card"><h3>单元 / 章节 <span class="muted small" id="unitHint"></span></h3><div id="unitList"></div></div>
+        <div class="card"><h3>配套音频 <span class="muted small" id="audioHint"></span></h3><div id="audioList"></div>
+          <button class="btn ghost sm" style="margin-top:9px" onclick="toast('原型演示：实际走 /api/textbook-audio 上传')">＋ 上传音频</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 发布作业 ============ -->
+  <section class="page" id="page-publish">
+    <div class="notice">发布作业时<b>选教材音频 + 选听说读写技能</b>。一个音频可发多条不同技能的作业（同一段 Let's talk 既能听、也能读、还能背）。</div>
+    <div class="grid2">
+      <div class="card">
+        <h3>发布新作业</h3>
+        <label>教材 / 音频</label>
+        <select id="pubAudio"></select>
+        <label>任务类型（听说读写背）</label>
+        <div class="chips" id="pubSkills"></div>
+        <label>作业标题</label>
+        <input id="pubTitle" placeholder="例如：Unit 5 Let's talk 跟读" />
+        <label>要求</label>
+        <textarea id="pubContent" placeholder="例如：跟读 3 遍，注意 leaves 的发音"></textarea>
+        <label>截止时间</label>
+        <input type="datetime-local" id="pubDeadline" />
+        <div class="row" style="margin-top:15px">
+          <button class="btn primary" onclick="publishHomework()">发布作业</button>
+          <span class="muted small" id="pubSelected"></span>
+        </div>
+      </div>
+      <div class="card"><h3>已发布作业 <span class="muted small" id="pubCount"></span></h3><div id="publishedList"></div></div>
+    </div>
+  </section>
+
+  <!-- ============ 打卡与标注 ============ -->
+  <section class="page" id="page-checkin">
+    <div class="notice">一期不做自动发音识别：<b>学生提交录音 → 老师听录音 → 人工标注错词</b>。错词挂在录音记录上，周五周报自动聚合，不用重复录入。</div>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn on" id="tabStudent" onclick="switchCheckin('student')">学生视角</button>
+      <button class="btn" id="tabTeacher" onclick="switchCheckin('teacher')">老师视角</button>
+    </div>
+    <div id="checkinStudent">
+      <div class="card">
+        <h3>今日任务：Unit 5 Let's talk 跟读 <span class="tag">READ</span></h3>
+        <p class="muted small">教材音频 · P51-57 · 点播放跟读，然后录一段提交</p>
+        <div class="row" style="margin-top:12px">
+          <button class="play" onclick="toast('原型演示：播放教材音频')">▶</button>
+          <div class="wave" id="teacherWave"></div>
+          <span class="muted small">0:42</span>
+        </div>
+        <div class="divider"></div>
+        <div class="row space">
+          <div><b style="font-size:13px">我的录音</b><div class="muted small">点击开始录音，再点一次结束</div></div>
+          <button class="btn primary" id="recordBtn" onclick="toggleRecord()">● 开始录音</button>
+        </div>
+        <div id="recordBox" style="margin-top:10px"></div>
+        <button class="btn ghost" style="margin-top:12px" id="submitRecord" disabled onclick="submitRecord()">提交打卡</button>
+      </div>
+    </div>
+    <div id="checkinTeacher" style="display:none">
+      <div class="card"><h3>待标注的录音 <span class="muted small">点「标注错词」开始</span></h3><div id="teacherRecords"></div></div>
+    </div>
+  </section>
+
+  <!-- ============ 周三初稿 ============ -->
+  <section class="page" id="page-draft">
+    <div class="notice"><b>周三自动生成的初稿</b>：格子按当周打卡记录预填，老师可点格子改判 ✓/✗、补充错词与讲评圈号。周五自动提醒定稿，但不会替老师定稿。</div>
+    <div class="row space" style="margin-bottom:12px">
+      <div><b style="font-size:14px">五上同步 · 本周（12/07–12/13）</b><div class="muted small">状态：<span id="draftStatus" style="color:var(--orange);font-weight:700">DRAFT 初稿 · 待周五定稿</span></div></div>
+      <div class="row"><button class="btn sm" onclick="toast('已按本周打卡数据重建初稿（保留手工改判）')">重新汇总</button><button class="btn primary sm" onclick="go('final')">去定稿 →</button></div>
+    </div>
+    <div class="report" id="draftReport"></div>
+    <div class="hint">提示：点击任意格子可切换 ✓ / ✗ / 空白，并可编辑错词内容；点击姓名前的圈号可修改讲评顺序。</div>
+  </section>
+
+  <!-- ============ 周五终稿 ============ -->
+  <section class="page" id="page-final">
+    <div class="notice"><b>周五终稿</b>：老师确认后锁定，学生端只读可见。下方完整还原你手写表的样式（听 / 读 P51-57 / 背 PB Let's talk + 错词标注 + 讲评圈号）。</div>
+    <div class="row space" style="margin-bottom:12px">
+      <div><b style="font-size:14px">五上同步 · 本周（12/07–12/13）</b><div class="muted small">定稿人：王老师 · 周五 18:12 · <span style="color:var(--green);font-weight:700">FINAL 已锁定</span></div></div>
+      <div class="row"><button class="btn sm" onclick="toast('原型演示：重新打开终稿会留痕')">重新打开</button><button class="btn primary sm" onclick="toast('原型演示：导出图片/PDF')">导出 / 打印</button></div>
+    </div>
+    <div class="report" id="finalReport"></div>
+    <div class="card" style="margin-top:12px"><h3>本周总体评语（定稿时填写）</h3><textarea placeholder="例：本周读的情况整体不错，leaves / interesting 两个词仍需巩固；听写全员需补交。">本周重点：leaves、interesting、lotus 三个词全班错误率高；背的环节注意 are / is 混用与漏词。周六课上统一讲评。</textarea></div>
+  </section>
+</div>
+
+<!-- 错词标注弹层 -->
+<div class="modal-mask" id="issueModal">
+  <div class="modal">
+    <h4>标注错词 · <span id="issueRecordName"></span></h4>
+    <div class="muted small">从原文点选，或直接输入词/片段</div>
+    <div class="chips" style="margin-top:9px" id="issueWordChips"></div>
+    <label>错词 / 片段</label><input id="issueWord" placeholder="例如：leaves" />
+    <label>问题类型</label>
+    <div class="chips" id="issueTypes"></div>
+    <label>纠正提示</label><input id="issueHint" placeholder="例如：are 背成了 is／少个 Where" />
+    <div class="modal-actions"><button class="btn" onclick="closeIssue()">取消</button><button class="btn primary" onclick="saveIssue()">保存标注</button></div>
+  </div>
+</div>
+
+<script>
+/* ===================== 示例数据（来自手写图） ===================== */
+const books = [
+  {id:1, name:'人教版 PEP 五年级上册', sub:'五上同步', units:[
+    {id:11, title:"Unit 5  There is a big bed", pages:'P51-57', audio:[
+      {id:111, title:"Let's talk（课文音频）", skill:'READ', page:'P51-52', duration:'1:42'},
+      {id:112, title:"Let's talk（背诵素材）", skill:'RECITE', page:'PB Let’s talk', duration:'0:58'},
+      {id:113, title:"Let's learn 单词音频", skill:'LISTEN', page:'P51', duration:'2:10'},
+    ]},
+    {id:12, title:'Unit 4  What can you do?', pages:'P41-47', audio:[
+      {id:121, title:'Let’s talk', skill:'SPEAK', page:'P41', duration:'1:05'},
+    ]},
+  ]},
+  {id:2, name:'五上同步（周日班 13:30-15:30）', sub:'定制教材', units:[
+    {id:21, title:'第 5 讲 · 听读背综合', pages:'P51-57 / PB', audio:[
+      {id:211, title:'本周跟读音频', skill:'READ', page:'P51-57', duration:'3:20'},
+    ]},
+  ]},
+]
+let selBook=1, selUnit=11, selAudio=111
+const skills=['LISTEN','SPEAK','READ','WRITE','RECITE']
+const skillCN={LISTEN:'听',SPEAK:'说',READ:'读',WRITE:'写',RECITE:'背'}
+let pubSkill='READ'
+const published=[]
+
+const records=[
+  {id:1, student:'蔡俊皓', title:"Unit 5 Let's talk 跟读", skill:'READ', duration:'0:46', done:'12/08 19:24',
+   transcript:"There is a big bed. There are some plants. The leaves are green.", issues:[
+     {word:'leaves', type:'MISREAD', hint:'读成 /liːvz/，注意复数读音'}]},
+  {id:2, student:'刘斯焜', title:'P51-57 朗读', skill:'READ', duration:'1:12', done:'12/08 20:03',
+   transcript:"It's interesting. I like lotus. Do you do meals?", issues:[
+     {word:'interesting', type:'MISREAD', hint:'重音在第一个音节'},
+     {word:'lotus', type:'MISREAD', hint:'结尾 /s/ 要读出来'}]},
+  {id:3, student:'胡效龙', title:'PB Let’s talk 背诵', skill:'RECITE', duration:'0:55', done:'12/09 07:41',
+   transcript:"Why is it interesting? By the stem. Colours, ways, young, leaves.", issues:[
+     {word:'by', type:'MISREAD', hint:'原文是 by the stem'},
+     {word:'colours', type:'MISSING', hint:'漏了 colours'},
+     {word:'young', type:'MISREAD', hint:'读成 you'}]},
+]
+let currentRecordId=null, issueType='MISREAD', recording=false, recorded=false
+
+/* 手写周报数据：✓ / ✗ / 空，错词备注，圈号 */
+const draftRows=[
+  {name:'蔡俊皓', rank:4, listen:'✗', read:'✓', readNote:'leaves.', recite:'✓', reciteNote:'are 背成 is. some. 少个 Where'},
+  {name:'雷皓扬', rank:null, listen:'✗', read:'', readNote:'', recite:'', reciteNote:''},
+  {name:'刘斯焜', rank:2, listen:'✗', read:'✓', readNote:'interesting. lotus.', recite:'✓', reciteNote:'do. meals 错了'},
+  {name:'钟天乐', rank:1, listen:'✓', read:'✓', readNote:'interesting. stem. rabbits. leaves. 少2个词 lotus.', recite:'', reciteNote:''},
+  {name:'胡效龙', rank:3, listen:'✗', read:'✓', readNote:'Why. interesting. by. stem.', recite:'✗', reciteNote:'colours. ways. young. leaves.'},
+  {name:'王梓涵', rank:null, listen:'✗', read:'✓', readNote:'coconut. interesting. leaves.', recite:'✗', reciteNote:'lotus. round.'},
+]
+
+/* ===================== 通用 ===================== */
+function toast(text, kind){
+  const t=document.getElementById('toast')
+  t.textContent=text; t.className='toast '+(kind||'')
+  t.style.display='block'; clearTimeout(toast.timer)
+  toast.timer=setTimeout(()=>t.style.display='none',2400)
+}
+function go(page){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===page))
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='page-'+page))
+  window.scrollTo({top:0,behavior:'smooth'})
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.page))
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+/* ===================== 教材库 ===================== */
+function renderBooks(){
+  const book=books.find(b=>b.id===selBook)
+  document.getElementById('bookList').innerHTML=books.map(b=>
+    `<div class="list-item ${b.id===selBook?'active':''}" onclick="selBook=${b.id};selUnit=${b.units[0].id};selAudio=${b.units[0].audio[0].id};renderBooks()">
+      <b style="font-size:13px">${esc(b.name)}</b><div class="muted small">${esc(b.sub)} · ${b.units.length} 个单元</div></div>`).join('')
+  document.getElementById('unitHint').textContent='· '+book.name
+  document.getElementById('unitList').innerHTML=book.units.map(u=>
+    `<div class="list-item ${u.id===selUnit?'active':''}" onclick="selUnit=${u.id};selAudio=${u.audio[0].id};renderBooks()">
+      <div class="row space"><b style="font-size:12.5px">${esc(u.title)}</b><span class="tag o">${esc(u.pages)}</span></div>
+      <div class="muted small">${u.audio.length} 段音频</div></div>`).join('')
+  const unit=book.units.find(u=>u.id===selUnit)||book.units[0]
+  document.getElementById('audioHint').textContent='· '+unit.title
+  document.getElementById('audioList').innerHTML=unit.audio.map(a=>
+    `<div class="list-item ${a.id===selAudio?'active':''}">
+      <div class="row"><button class="play" onclick="toast('原型演示：播放「${esc(a.title)}」')">▶</button>
+        <div style="flex:1"><b style="font-size:12.5px">${esc(a.title)}</b>
+          <div class="muted small">${esc(a.page)} · <span class="tag ${a.skill==='READ'?'':'g'}">${skillCN[a.skill]||a.skill}</span> · ${a.duration}</div></div></div></div>`).join('')
+}
+renderBooks()
+
+/* ===================== 发布作业 ===================== */
+function renderPublish(){
+  const options=[]
+  books.forEach(b=>b.units.forEach(u=>u.audio.forEach(a=>
+    options.push({id:a.id,label:`${b.sub} / ${u.title} / ${a.title}（${a.page}）`,skill:a.skill}))))
+  document.getElementById('pubAudio').innerHTML=options.map(o=>`<option value="${o.id}">${esc(o.label)}</option>`).join('')
+  const def=options.find(o=>o.id===selAudio)
+  if(def)document.getElementById('pubAudio').value=def.id
+  document.getElementById('pubSkills').innerHTML=skills.map(s=>
+    `<button class="${s===pubSkill?'on':''}" onclick="pubSkill='${s}';renderPublish()">${skillCN[s]}</button>`).join('')
+  syncPubHint()
+  document.getElementById('publishedList').innerHTML=published.length?published.map(h=>
+    `<div class="list-item"><div class="row space"><b style="font-size:12.5px">${esc(h.title)}</b><span class="tag">${skillCN[h.skill]}</span></div>
+      <div class="muted small">${esc(h.audioLabel)}</div></div>`).join('')
+    :'<div class="muted small" style="padding:14px 0">还没有发布作业，左侧填好后点「发布作业」</div>'
+  document.getElementById('pubCount').textContent='· '+published.length+' 条'
+}
+function syncPubHint(){
+  const sel=document.getElementById('pubAudio')
+  const o=books.flatMap(b=>b.units.flatMap(u=>u.audio)).find(a=>a.id===Number(sel.value))
+  document.getElementById('pubSelected').textContent=o?`已选：${o.title} · ${o.page}`:''
+}
+document.getElementById('pubAudio').addEventListener('change',syncPubHint)
+function publishHomework(){
+  const title=document.getElementById('pubTitle').value.trim()
+  if(!title){toast('请先填写作业标题','err');return}
+  const sel=document.getElementById('pubAudio')
+  const a=books.flatMap(b=>b.units.flatMap(u=>u.audio)).find(x=>x.id===Number(sel.value))
+  published.unshift({title,skill:pubSkill,audioLabel:sel.options[sel.selectedIndex].text})
+  document.getElementById('pubTitle').value=''
+  renderPublish(); toast('已发布《'+title+'》· '+skillCN[pubSkill]+'任务','ok')
+}
+renderPublish()
+
+/* ===================== 打卡与标注 ===================== */
+function makeWave(id){
+  document.getElementById(id).innerHTML=Array.from({length:38},(_,i)=>
+    `<i style="height:${6+((i*7)%22)}px"></i>`).join('')
+}
+makeWave('teacherWave')
+function switchCheckin(who){
+  document.getElementById('checkinStudent').style.display=who==='student'?'':'none'
+  document.getElementById('checkinTeacher').style.display=who==='teacher'?'':'none'
+  document.getElementById('tabStudent').className='btn'+(who==='student'?' on':'')
+  document.getElementById('tabTeacher').className='btn'+(who==='teacher'?' on':'')
+}
+function toggleRecord(){
+  if(!recording){
+    recording=true; document.getElementById('recordBtn').textContent='■ 结束录音'
+    toast('录音中…（原型演示）')
+  }else{
+    recording=false; recorded=true
+    document.getElementById('recordBtn').textContent='● 重新录音'
+    document.getElementById('submitRecord').disabled=false
+    document.getElementById('recordBox').innerHTML=`<div class="answer">✔ 录音已完成 · 时长 0:38　<span class="wave" style="display:inline-flex;width:120px">${Array.from({length:16},(_,i)=>`<i style="height:${6+((i*5)%18)}px"></i>`).join('')}</span></div>`
+  }
+}
+function submitRecord(){toast('打卡已提交，等待老师标注错词','ok');document.getElementById('submitRecord').disabled=true}
+function renderRecords(){
+  document.getElementById('teacherRecords').innerHTML=records.map(r=>
+    `<div class="list-item">
+      <div class="row space"><b style="font-size:12.5px">${esc(r.student)}</b><span class="muted small">${r.done} · ${r.duration}</span></div>
+      <div class="muted small" style="margin:5px 0">${esc(r.title)} <span class="tag ${r.skill==='RECITE'?'o':'g'}">${skillCN[r.skill]}</span></div>
+      <div class="row"><button class="play" onclick="toast('原型演示：播放学生录音')">▶</button>
+        <div class="wave" style="flex:1">${Array.from({length:22},(_,i)=>`<i style="height:${5+((i*9)%24)}px"></i>`).join('')}</div>
+        <button class="btn ghost sm" onclick="openIssue(${r.id})">＋ 标注错词</button></div>
+      ${r.issues.map(i=>`<div class="issue">${esc(i.word)} · ${typeCN[i.type]}：${esc(i.hint||'—')}</div>`).join('')}
+    </div>`).join('')
+}
+const typeCN={MISREAD:'读错',MISSING:'漏词',EXTRA:'多词',PRONUNCIATION:'发音不准'}
+function openIssue(id){
+  currentRecordId=id
+  const r=records.find(x=>x.id===id)
+  document.getElementById('issueRecordName').textContent=r.student+' · '+r.title
+  const words=(r.transcript.match(/[A-Za-z']+/g)||[]).filter((w,i,a)=>a.indexOf(w)===i).slice(0,12)
+  document.getElementById('issueWordChips').innerHTML=words.map(w=>`<button onclick="document.getElementById('issueWord').value='${w}'">${w}</button>`).join('')
+  document.getElementById('issueWord').value=''; document.getElementById('issueHint').value=''
+  document.getElementById('issueTypes').innerHTML=Object.entries(typeCN).map(([k,v])=>
+    `<button class="${k===issueType?'on':''}" onclick="issueType='${k}';openIssue(${id})">${v}</button>`).join('')
+  document.getElementById('issueModal').classList.add('on')
+}
+function closeIssue(){document.getElementById('issueModal').classList.remove('on')}
+function saveIssue(){
+  const w=document.getElementById('issueWord').value.trim()
+  if(!w){toast('请填写错词','err');return}
+  const r=records.find(x=>x.id===currentRecordId)
+  r.issues.push({word:w,type:issueType,hint:document.getElementById('issueHint').value.trim()})
+  closeIssue(); renderRecords(); toast('已保存错词标注，周五周报会自动聚合','ok')
+}
+renderRecords()
+
+/* ===================== 周报（初稿/终稿共用） ===================== */
+function renderReport(target){
+  const editable=target==='draft'
+  const head=`<div class="report-head">
+      <span class="right">11/29 ①</span>
+      <div class="title">五上同步　周日下午 1:30 - 3:30</div>
+      <div class="sub">听　｜　读（P51-57）　｜　背（PB Let's talk）</div>
+    </div>`
+  const body=draftRows.map((r,i)=>{
+    const rank=r.rank?`<span class="rank" ${editable?`onclick="editRank(${i})"`:''}>${r.rank}</span>`:''
+    const cell=(key,noteKey)=>{
+      const v=r[key]
+      const cls=v==='✓'?'mark-s':v==='✗'?'mark-x':'mark-none'
+      const note=r[noteKey]
+      const inner=`<span class="${cls}">${v||'—'}</span>${note?` <span class="note">${esc(note)}</span>`:''}`
+      return editable?`<td class="cell-edit ${key==='listen'?'col2':key==='read'?'col3':'col4'}" onclick="editCell(${i},'${key}')">${inner}</td>`
+                     :`<td class="${key==='listen'?'col2':key==='read'?'col3':'col4'}">${inner}</td>`
+    }
+    return `<tr><td class="name">${rank}${esc(r.name)}</td>${cell('listen','listenNote')}${cell('read','readNote')}${cell('recite','reciteNote')}</tr>`
+  }).join('')
+  document.getElementById(target+'Report').innerHTML=head+
+    `<table class="rtable"><thead><tr><th style="width:20%">姓名</th><th class="col2">听</th><th class="col3">读（P51-57）</th><th class="col4">背（PB Let's talk）</th></tr></thead><tbody>${body}</tbody></table>`
+}
+renderReport('draft'); renderReport('final')
+function editCell(i,key){
+  const vals=['✓','✗','']
+  const r=draftRows[i]
+  const next=vals[(vals.indexOf(r[key])+1)%vals.length]
+  r[key]=next
+  if(next===''){
+    const noteKey=key+'Note'
+    const old=r[noteKey]
+    const note=prompt('错词 / 纠正备注（可留空，当前：'+(old||'无')+'）',old||'')
+    if(note!==null)r[noteKey]=note.trim()
+  }
+  renderReport('draft'); toast('已改判 '+r.name+' 的「'+({listen:'听',read:'读',recite:'背'}[key])+'」列')
+}
+function editRank(i){
+  const v=prompt('讲评顺序圈号（留空取消）',draftRows[i].rank||'')
+  if(v===null)return
+  draftRows[i].rank=v.trim()?Number(v.trim()):null
+  renderReport('draft')
+}
+</script>
+</body>
+</html>

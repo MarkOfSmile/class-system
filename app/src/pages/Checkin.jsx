@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { isToday } from '../utils/date'
 import {
   listCheckinData, createCheckinTask, createCheckinRecord, correctPronunciation, rerecord,
+  listTextbooks, listIssues, createIssue, deleteIssue, saveTranscript,
 } from '../api/data'
 import Tag from '../components/Tag'
 import Status from '../components/Status'
@@ -36,12 +37,37 @@ export default function Checkin({ role, profile }) {
   const [formError, setFormError] = useState('')
   // pending: { kind: 'checkin' | 'correct' | 'rerecord', task?, record? }
   const [pending, setPending] = useState(null)
+  const [textbooks, setTextbooks] = useState([])
+  const [unitId, setUnitId] = useState('')
+  const [audioId, setAudioId] = useState('')
+  const [skill, setSkill] = useState('READ')
+  // issuesByRecord: recordId -> [{ id, word, issueType, suggestion }]
+  const [issuesByRecord, setIssuesByRecord] = useState({})
   const { toast, show } = useToast()
   const canCreate = role === 'teacher' || role === 'admin'
+  const SKILLS = { LISTEN: '听', SPEAK: '说', READ: '读', WRITE: '写', RECITE: '背' }
+  const ISSUE_CN = { MISREAD: '读错', MISSING: '漏词', EXTRA: '多词', PRONUNCIATION: '发音不准' }
+  const [issueEditor, setIssueEditorState] = useState(null)
+  const [issueWord, setIssueWord] = useState('')
+  const [issueType, setIssueType] = useState('MISREAD')
+  const [issueSuggestion, setIssueSuggestion] = useState('')
 
   const load = () => listCheckinData()
-    .then(([t, r, c]) => { setTasks(t); setRecords(r); setCorrections(c) })
-  useEffect(() => { load() }, [])
+    .then(([t, r, c]) => {
+      setTasks(t); setRecords(r); setCorrections(c)
+      // 老师/助教加载每张录音的错词标注
+      if (role === 'teacher' || role === 'admin' || role === 'assistant') {
+        Promise.all(r.map(record => listIssues(record.id).then(list => [record.id, list])))
+          .then(pairs => setIssuesByRecord(Object.fromEntries(pairs)))
+      }
+    })
+  useEffect(() => {
+    load()
+    listTextbooks().then(setTextbooks)
+  }, [])
+
+  const units = textbooks.flatMap(b => (b.units || []).map(u => ({ ...u, bookName: b.name })))
+  const audios = units.find(u => String(u.id) === String(unitId))?.audio || []
 
   async function createTask(e) {
     e.preventDefault()
@@ -57,6 +83,9 @@ export default function Checkin({ role, profile }) {
     try {
       const { error } = await createCheckinTask({
         title: cleanTitle, taskType, submitType, ownerName: profile?.display_name,
+        skill: audioId ? skill : null,
+        textbookAudioId: audioId ? Number(audioId) : null,
+        pageRef: audios.find(a => String(a.id) === String(audioId))?.pageRef || null,
       })
       if (error) {
         setFormError(`创建失败：${error.message}`)
@@ -72,6 +101,33 @@ export default function Checkin({ role, profile }) {
     } finally {
       setBusy(false)
     }
+  }
+
+  function setIssueEditor(record) {
+    setIssueEditorState(record)
+    setIssueWord('')
+    setIssueType('MISREAD')
+    setIssueSuggestion('')
+  }
+
+  async function addIssue() {
+    if (!issueEditor) return
+    const word = issueWord.trim()
+    if (!word) { show('err', '请填写错词'); return }
+    const { error } = await createIssue(issueEditor.id, {
+      word, issueType, suggestion: issueSuggestion.trim() || null,
+    })
+    if (error) { show('err', `标注失败：${error.message}`); return }
+    setIssueEditorState(null)
+    show('ok', `已标注「${word}」`)
+    await load()
+  }
+
+  async function removeIssue(recordId, issueId) {
+    const { error } = await deleteIssue(issueId)
+    if (error) { show('err', `删除失败：${error.message}`); return }
+    show('ok', '已删除标注')
+    await load()
   }
 
   async function confirmSheet(note) {
@@ -142,6 +198,22 @@ export default function Checkin({ role, profile }) {
         <div className="chips">{['听写打卡', '读课文打卡', '口算打卡', '自定义'].map(s => <button type="button" key={s} className={taskType === s ? 'on' : ''} onClick={() => setTaskType(s)}>{s}</button>)}</div>
         <label>提交形式</label>
         <div className="chips">{['图片', '语音', '图片+语音'].map(s => <button type="button" key={s} className={submitType === s ? 'on' : ''} onClick={() => setSubmitType(s)}>{s}</button>)}</div>
+        <label>教材音频（可选）</label>
+        <select value={unitId} onChange={e => { setUnitId(e.target.value); setAudioId('') }}>
+          <option value="">不关联教材音频</option>
+          {units.map(u => <option key={u.id} value={u.id}>{u.bookName} · {u.title}{u.pageRange ? `（${u.pageRange}）` : ''}</option>)}
+        </select>
+        {unitId && <>
+          <label>选择音频</label>
+          <select value={audioId} onChange={e => setAudioId(e.target.value)}>
+            <option value="">请选择</option>
+            {audios.map(a => <option key={a.id} value={a.id}>{a.title} · {SKILLS[a.skill] || a.skill}</option>)}
+          </select>
+          {audioId && <>
+            <label>技能列（周报三列取听/读/背）</label>
+            <div className="chips">{['LISTEN', 'READ', 'RECITE'].map(s => <button type="button" key={s} className={skill === s ? 'on' : ''} onClick={() => setSkill(s)}>{SKILLS[s]}</button>)}</div>
+          </>}
+        </>}
         {formError && <div className="form-error">{formError}</div>}
         <button type="submit" className="primary" disabled={busy}>{busy ? '创建中…' : '创建任务'}</button>
       </form>}
@@ -151,12 +223,19 @@ export default function Checkin({ role, profile }) {
         return <div className="card" key={r.id}>
           <div className="card-head"><Tag g>{r.task_title || '打卡'}</Tag><span className="muted small">{r.checkin_date} · 第 {r.round || 1} 轮</span></div>
           <div className="muted small">{r.student_name || r.owner_name}{r.note ? ' · ' + r.note : ''}</div>
-          {cs.map(c => <div className="correction" key={c.id}>{c.teacher_name}纠正（第{c.round}轮）：{c.tip}</div>)}
           <div className="card-foot">
             <Status s={r.status} />
+            {canCreate && <button className="mini" onClick={() => setIssueEditor(r)}>标注错词</button>}
             {canCreate && (r.task_title || '').includes('读') && <button className="mini" onClick={() => setPending({ kind: 'correct', record: r })}>纠正发音</button>}
             {role === 'student' && cs.length > 0 && <button className="mini fill" onClick={() => setPending({ kind: 'rerecord', record: r })}>重新录制</button>}
           </div>
+          {(issuesByRecord[r.id] || []).length > 0 && <div className="issue-list">
+            {issuesByRecord[r.id].map(issue => <div className="issue" key={issue.id}>
+              <span className="issue-tag">{ISSUE_CN[issue.issueType] || '读错'}</span>
+              <b>{issue.word}</b>{issue.suggestion ? ` · ${issue.suggestion}` : ''}
+              {canCreate && <button className="mini" style={{ float: 'right' }} onClick={() => removeIssue(r.id, issue.id)}>删除</button>}
+            </div>)}
+          </div>}
         </div>
       })}
       <Sheet
@@ -167,6 +246,28 @@ export default function Checkin({ role, profile }) {
         onCancel={() => setPending(null)}
         onConfirm={confirmSheet}
       />
+      {issueEditor && <div className="sheet-mask" onClick={() => setIssueEditorState(null)}>
+        <div className="sheet" onClick={e => e.stopPropagation()}>
+          <div className="sheet-title">标注错词 · {issueEditor.student_name || '学生'}</div>
+          <label>错词 / 片段</label>
+          <input value={issueWord} onChange={e => setIssueWord(e.target.value)} placeholder="例如：leaves / Where" />
+          {issueEditor.transcript && <>
+            <label>从转写文本点选</label>
+            <div className="chips">{(issueEditor.transcript.match(/[A-Za-z']+/g) || [])
+              .filter((w, i, a) => a.indexOf(w) === i).slice(0, 15)
+              .map(w => <button type="button" key={w} onClick={() => setIssueWord(w)}>{w}</button>)}</div>
+          </>}
+          <label>问题类型</label>
+          <div className="chips">{Object.entries(ISSUE_CN).map(([k, v]) =>
+            <button type="button" key={k} className={issueType === k ? 'on' : ''} onClick={() => setIssueType(k)}>{v}</button>)}</div>
+          <label>纠正提示</label>
+          <input value={issueSuggestion} onChange={e => setIssueSuggestion(e.target.value)} placeholder="例如：are 背成了 is" />
+          <div className="sheet-actions">
+            <button type="button" className="mini" onClick={() => setIssueEditorState(null)}>取消</button>
+            <button type="button" className="mini fill" onClick={addIssue}>保存标注</button>
+          </div>
+        </div>
+      </div>}
     </div>
   )
 }

@@ -7,6 +7,7 @@ import com.zmy.classbuddy.dto.HomeworkDtos;
 import com.zmy.classbuddy.entity.HomeworkEntity;
 import com.zmy.classbuddy.entity.HomeworkSubmissionEntity;
 import com.zmy.classbuddy.entity.StudentEntity;
+import com.zmy.classbuddy.entity.TextbookAudioEntity;
 import com.zmy.classbuddy.entity.UserRole;
 import com.zmy.classbuddy.mapper.HomeworkMapper;
 import com.zmy.classbuddy.mapper.HomeworkSubmissionMapper;
@@ -56,6 +57,10 @@ public class HomeworkCommandService {
         HomeworkEntity entity = HomeworkEntity.create(request.classId(), user.id(), request.title(),
                 request.subject(), request.content(), request.deadlineAt(), submitType,
                 user.role() == UserRole.ASSISTANT);
+        // 教材音频与技能类型（P1）：未关联时保持 null，兼容旧作业
+        entity.setTextbookAudioId(request.textbookAudioId());
+        entity.setSkill(request.skill() == null || request.skill().isBlank()
+                ? null : TextbookAudioEntity.normalizeSkill(request.skill()));
         entity.setCreatedAt(LocalDateTime.now());
         HomeworkEntity saved = homeworkMapper.save(entity);
 

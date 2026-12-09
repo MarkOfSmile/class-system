@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zmy.classbuddy.mapper.TextbookMapper">
+
+    <resultMap id="TextbookMap" type="TextbookEntity">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="publisher" property="publisher"/>
+        <result column="grade" property="grade"/>
+        <result column="term" property="term"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <sql id="Columns">id, name, publisher, grade, term, status, created_at</sql>
+
+    <select id="selectAll" resultMap="TextbookMap">
+        select <include refid="Columns"/> from textbooks order by id asc
+    </select>
+
+    <select id="selectById" resultMap="TextbookMap">
+        select <include refid="Columns"/> from textbooks where id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into textbooks (name, publisher, grade, term, status, created_at)
+        values (#{name}, #{publisher}, #{grade}, #{term}, #{status}, #{createdAt})
+    </insert>
+
+    <update id="updateById">
+        update textbooks set name = #{name}, publisher = #{publisher}, grade = #{grade},
+            term = #{term}, status = #{status} where id = #{id}
+    </update>
+</mapper>

@@ -13,8 +13,14 @@ import com.zmy.classbuddy.mapper.HomeworkMapper;
 import com.zmy.classbuddy.mapper.HomeworkSubmissionMapper;
 import com.zmy.classbuddy.mapper.NotificationMapper;
 import com.zmy.classbuddy.mapper.PronunciationCorrectionMapper;
+import com.zmy.classbuddy.mapper.PronunciationIssueMapper;
 import com.zmy.classbuddy.mapper.StudentMapper;
+import com.zmy.classbuddy.mapper.TextbookAudioMapper;
+import com.zmy.classbuddy.mapper.TextbookMapper;
+import com.zmy.classbuddy.mapper.TextbookUnitMapper;
 import com.zmy.classbuddy.mapper.UserMapper;
+import com.zmy.classbuddy.mapper.WeeklyReportItemMapper;
+import com.zmy.classbuddy.mapper.WeeklyReportMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,6 +56,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 + "org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration",
         "spring.flyway.enabled=false",
         "class-buddy.seed-demo-data=false",
+        "class-buddy.report-scheduler.enabled=false",
         "app.storage.local-path=target/test-uploads"
 })
 @AutoConfigureMockMvc
@@ -75,6 +82,18 @@ class ClassBuddyApplicationTests {
     private PronunciationCorrectionMapper pronunciationCorrectionMapper;
     @MockitoBean
     private NotificationMapper notificationMapper;
+    @MockitoBean
+    private TextbookMapper textbookMapper;
+    @MockitoBean
+    private TextbookUnitMapper textbookUnitMapper;
+    @MockitoBean
+    private TextbookAudioMapper textbookAudioMapper;
+    @MockitoBean
+    private PronunciationIssueMapper pronunciationIssueMapper;
+    @MockitoBean
+    private WeeklyReportMapper weeklyReportMapper;
+    @MockitoBean
+    private WeeklyReportItemMapper weeklyReportItemMapper;
 
     @Autowired
     private MockMvc mockMvc;

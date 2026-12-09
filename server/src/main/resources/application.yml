@@ -61,3 +61,6 @@ class-buddy:
     allow-default-password: ${ALLOW_DEFAULT_PASSWORD:true}
   # 启动时幂等创建 admin/teacher/student 账号与一个演示班级
   seed-demo-data: ${SEED_DEMO_DATA:true}
+  # 周三初稿 / 周五刷新定时任务：本地演示默认关闭，生产用环境变量开启
+  report-scheduler:
+    enabled: ${REPORT_SCHEDULER_ENABLED:false}

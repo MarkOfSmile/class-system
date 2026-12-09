@@ -12,11 +12,15 @@
         <result column="submit_type" property="submitType"/>
         <result column="cycle" property="cycle"/>
         <result column="status" property="status"/>
+        <result column="textbook_audio_id" property="textbookAudioId"/>
+        <result column="skill" property="skill"/>
+        <result column="page_ref" property="pageRef"/>
         <result column="created_at" property="createdAt"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, class_id, creator_id, title, task_type, requirement, submit_type, cycle, status, created_at
+        id, class_id, creator_id, title, task_type, requirement, submit_type, cycle, status,
+        textbook_audio_id, skill, page_ref, created_at
     </sql>
 
     <select id="selectById" resultMap="TaskMap">
@@ -56,9 +60,9 @@
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
         insert into checkin_tasks (class_id, creator_id, title, task_type, requirement,
-                                   submit_type, cycle, status, created_at)
+                                   submit_type, cycle, status, textbook_audio_id, skill, page_ref, created_at)
         values (#{classId}, #{creatorId}, #{title}, #{taskType}, #{requirement},
-                #{submitType}, #{cycle}, #{status}, #{createdAt})
+                #{submitType}, #{cycle}, #{status}, #{textbookAudioId}, #{skill}, #{pageRef}, #{createdAt})
     </insert>
 
     <update id="updateById">
@@ -68,7 +72,10 @@
             requirement = #{requirement},
             submit_type = #{submitType},
             cycle       = #{cycle},
-            status      = #{status}
+            status      = #{status},
+            textbook_audio_id = #{textbookAudioId},
+            skill       = #{skill},
+            page_ref    = #{pageRef}
         where id = #{id}
     </update>
 

@@ -26,6 +26,12 @@ public class HomeworkEntity {
 
     private String status;
 
+    /** 发布作业选的教材音频 ID（P1） */
+    private Long textbookAudioId;
+
+    /** 任务技能 LISTEN/SPEAK/READ/WRITE/RECITE（P1） */
+    private String skill;
+
     private String reviewComment;
 
     private Long reviewedBy;
@@ -177,6 +183,11 @@ public class HomeworkEntity {
     public void setStatus(String status) {
         this.status = status;
     }
+
+    public Long getTextbookAudioId() { return textbookAudioId; }
+    public void setTextbookAudioId(Long textbookAudioId) { this.textbookAudioId = textbookAudioId; }
+    public String getSkill() { return skill; }
+    public void setSkill(String skill) { this.skill = skill; }
 
     public String getReviewComment() {
         return reviewComment;

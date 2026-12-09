@@ -16,18 +16,22 @@
         <result column="status" property="status"/>
         <!-- 只读联表字段，仅在带 join 的查询里出现 -->
         <result column="student_name" property="studentName"/>
+        <result column="transcript" property="transcript"/>
+        <result column="duration_sec" property="durationSec"/>
+        <result column="recognize_status" property="recognizeStatus"/>
         <result column="created_at" property="createdAt"/>
     </resultMap>
 
     <sql id="Base_Column_List">
         id, task_id, student_id, checkin_date, audio_url, image_urls, note,
-        parent_record_id, `round`, status, created_at
+        parent_record_id, `round`, status, transcript, duration_sec, recognize_status, created_at
     </sql>
 
     <!-- 列表查询需要学生姓名：checkin_records 与 students 都有 status 列，必须用别名限定 -->
     <sql id="Columns_With_Student">
         r.id, r.task_id, r.student_id, r.checkin_date, r.audio_url, r.image_urls, r.note,
-        r.parent_record_id, r.`round`, r.status, r.created_at, u.display_name as student_name
+        r.parent_record_id, r.`round`, r.status, r.transcript, r.duration_sec, r.recognize_status,
+        r.created_at, u.display_name as student_name
     </sql>
 
     <sql id="Join_Student">
@@ -124,9 +128,11 @@
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
         insert into checkin_records (task_id, student_id, checkin_date, audio_url, image_urls, note,
-                                     parent_record_id, `round`, status, created_at)
+                                     parent_record_id, `round`, status, transcript, duration_sec,
+                                     recognize_status, created_at)
         values (#{taskId}, #{studentId}, #{checkinDate}, #{audioUrl}, #{imageUrls}, #{note},
-                #{parentRecordId}, #{round}, #{status}, #{createdAt})
+                #{parentRecordId}, #{round}, #{status}, #{transcript}, #{durationSec},
+                #{recognizeStatus}, #{createdAt})
     </insert>
 
     <update id="updateById">
@@ -137,6 +143,9 @@
             parent_record_id = #{parentRecordId},
             `round`          = #{round},
             status           = #{status},
+            transcript       = #{transcript},
+            duration_sec     = #{durationSec},
+            recognize_status = #{recognizeStatus},
             created_at       = #{createdAt}
         where id = #{id}
     </update>

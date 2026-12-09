@@ -32,6 +32,7 @@ export async function fetchProfile() {
     username: me.username,
     display_name: me.displayName,
     role: ROLE_KEY[me.role] || 'student',
+    classId: first?.id || null,
     class_name: first?.name || '未加入班级',
   }
 }
@@ -57,6 +58,8 @@ function toHomework(h) {
     content: h.content || '',
     deadline: h.deadlineAt ? String(h.deadlineAt).replace('T', ' ').slice(0, 16) : '',
     status: HOMEWORK_STATUS[h.status] || h.status,
+    skill: h.skill || null,
+    textbookAudioId: h.textbookAudioId || null,
     owner_name: '老师',
     created_at: h.createdAt,
   }
@@ -72,7 +75,7 @@ export async function listHomework({ limit } = {}) {
   }
 }
 
-export async function createHomework({ title, subject, content, deadline }) {
+export async function createHomework({ title, subject, content, deadline, skill, textbookAudioId }) {
   try {
     const classId = await currentClassId()
     const created = await request('/api/homework', {
@@ -85,6 +88,8 @@ export async function createHomework({ title, subject, content, deadline }) {
         // datetime-local 值形如 2026-12-09T20:00，补秒后即为后端可解析的 LocalDateTime
         deadlineAt: deadline ? (deadline.length === 16 ? `${deadline}:00` : deadline) : null,
         submitType: 'text_image',
+        skill: skill || null,
+        textbookAudioId: textbookAudioId || null,
       },
     })
     return { data: [toHomework(created)], error: null }
@@ -113,6 +118,8 @@ function toRecord(r, taskTitles) {
     student_name: r.studentName || (r.studentId ? `学生${r.studentId}` : ''),
     owner_name: r.studentName || '',
     note: r.note || '',
+    transcript: r.transcript || '',
+    durationSec: r.durationSec || null,
     checkin_date: r.checkinDate,
     round: r.round,
     status: r.status,
@@ -233,6 +240,150 @@ export async function rerecord({ record, note }) {
   } catch (error) {
     return { error }
   }
+}
+
+/* ============ 教材库（P1） ============ */
+export async function listTextbooks() {
+  try {
+    return await request('/api/textbooks') || []
+  } catch {
+    return []
+  }
+}
+
+export async function fetchTextbook(id) {
+  return request(`/api/textbooks/${id}`)
+}
+
+export async function createTextbook({ name, publisher, grade, term }) {
+  try {
+    const created = await request('/api/textbooks', {
+      method: 'POST', body: { name, publisher, grade, term },
+    })
+    return { data: created, error: null }
+  } catch (error) { return { data: null, error } }
+}
+
+export async function createUnit({ textbookId, title, pageFrom, pageTo, sortNo }) {
+  try {
+    const created = await request(`/api/textbooks/${textbookId}/units`, {
+      method: 'POST', body: { textbookId, title, pageFrom, pageTo, sortNo },
+    })
+    return { data: created, error: null }
+  } catch (error) { return { data: null, error } }
+}
+
+export async function createAudio({ unitId, title, audioUrl, skill, pageRef, transcript, durationSec }) {
+  try {
+    const created = await request(`/api/textbooks/units/${unitId}/audio`, {
+      method: 'POST', body: { unitId, title, audioUrl, skill, pageRef, transcript, durationSec },
+    })
+    return { data: created, error: null }
+  } catch (error) { return { data: null, error } }
+}
+
+/** 音频上传走现有 /api/files，返回可引用的 audioUrl。 */
+export async function uploadAudio(file) {
+  const form = new FormData()
+  form.append('file', file)
+  const token = localStorage.getItem('cb_token')
+  const rawBase = import.meta.env.VITE_API_BASE
+  const base = (rawBase === undefined ? 'http://localhost:8080' : rawBase).replace(/\/+$/, '')
+  const res = await fetch(`${base}/api/files`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  })
+  const payload = await res.json()
+  if (!res.ok) throw new Error(payload?.message || '上传失败')
+  return payload.data
+}
+
+/* ============ 发音错词标注（P1） ============ */
+export async function listIssues(recordId) {
+  try {
+    return await request(`/api/checkin/records/${recordId}/issues`) || []
+  } catch {
+    return []
+  }
+}
+
+export async function createIssue(recordId, { word, issueType, suggestion }) {
+  try {
+    const created = await request(`/api/checkin/records/${recordId}/issues`, {
+      method: 'POST', body: { word, issueType, suggestion },
+    })
+    return { data: created, error: null }
+  } catch (error) { return { data: null, error } }
+}
+
+export async function deleteIssue(issueId) {
+  try {
+    await request(`/api/checkin/records/issues/${issueId}`, { method: 'DELETE' })
+    return { error: null }
+  } catch (error) { return { error } }
+}
+
+export async function saveTranscript(recordId, transcript, durationSec) {
+  try {
+    await request(`/api/checkin/records/${recordId}/transcript`, {
+      method: 'PATCH', body: { transcript, durationSec },
+    })
+    return { error: null }
+  } catch (error) { return { error } }
+}
+
+/* ============ 听读背周报（P1） ============ */
+export async function listReports(classId) {
+  try {
+    return await request(`/api/reports?classId=${classId}`) || []
+  } catch {
+    return []
+  }
+}
+
+export async function fetchWeekReport(classId, weekStart) {
+  const q = weekStart ? `&weekStart=${weekStart}` : ''
+  return request(`/api/reports/week?classId=${classId}${q}`)
+}
+
+export async function generateReport({ classId, weekStart, title, refresh }) {
+  try {
+    const q = [
+      `classId=${classId}`,
+      weekStart ? `weekStart=${weekStart}` : '',
+      refresh ? 'refresh=true' : '',
+    ].filter(Boolean).join('&')
+    const created = await request(`/api/reports/generate?${q}`, {
+      method: 'POST', body: { title: title || '' },
+    })
+    return { data: created, error: null }
+  } catch (error) { return { data: null, error } }
+}
+
+export async function updateReportItem(reportId, itemId, patch) {
+  try {
+    const updated = await request(`/api/reports/${reportId}/items/${itemId}`, {
+      method: 'PATCH', body: patch,
+    })
+    return { data: updated, error: null }
+  } catch (error) { return { data: null, error } }
+}
+
+export async function finalizeReport(reportId, summary) {
+  try {
+    const updated = await request(`/api/reports/${reportId}/finalize`, {
+      method: 'POST', body: { summary },
+    })
+    return { data: updated, error: null }
+  } catch (error) { return { data: null, error } }
+}
+
+export async function reopenReport(reportId) {
+  try {
+    const updated = await request(`/api/reports/${reportId}/reopen`, { method: 'POST' })
+    return { data: updated, error: null }
+  } catch (error) { return { data: null, error } }
 }
 
 export { ROLE_CN_BACK }

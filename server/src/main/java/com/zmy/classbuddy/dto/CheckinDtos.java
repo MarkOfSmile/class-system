@@ -23,16 +23,25 @@ public final class CheckinDtos {
             @Size(max = 32) String taskType,
             @Size(max = 2000) String requirement,
             @Size(max = 32) String submitType,
-            @Size(max = 32) String cycle) {
+            @Size(max = 32) String cycle,
+            Long textbookAudioId,
+            @Size(max = 16) String skill,
+            @Size(max = 32) String pageRef) {
+        public CreateTaskRequest(Long classId, String title, String taskType, String requirement,
+                                 String submitType, String cycle) {
+            this(classId, title, taskType, requirement, submitType, cycle, null, null, null);
+        }
     }
 
     public record TaskResponse(Long id, Long classId, Long creatorId, String title, String taskType,
                                String requirement, String submitType, String cycle, String status,
-                               LocalDateTime createdAt) {
+                               LocalDateTime createdAt, Long textbookAudioId, String skill,
+                               String pageRef) {
         public static TaskResponse from(CheckinTaskEntity entity) {
             return new TaskResponse(entity.getId(), entity.getClassId(), entity.getCreatorId(),
                     entity.getTitle(), entity.getTaskType(), entity.getRequirement(),
-                    entity.getSubmitType(), entity.getCycle(), entity.getStatus(), entity.getCreatedAt());
+                    entity.getSubmitType(), entity.getCycle(), entity.getStatus(), entity.getCreatedAt(),
+                    entity.getTextbookAudioId(), entity.getSkill(), entity.getPageRef());
         }
     }
 
@@ -42,18 +51,26 @@ public final class CheckinDtos {
             @Size(max = 512) String audioUrl,
             List<String> imageUrls,
             @Size(max = 2000) String note,
-            Long parentRecordId) {
+            Long parentRecordId,
+            @Size(max = 4000) String transcript,
+            Integer durationSec) {
+        public CreateRecordRequest(Long taskId, LocalDate checkinDate, String audioUrl,
+                                   List<String> imageUrls, String note, Long parentRecordId) {
+            this(taskId, checkinDate, audioUrl, imageUrls, note, parentRecordId, null, null);
+        }
     }
 
     public record RecordResponse(Long id, Long taskId, Long studentId, LocalDate checkinDate,
                                  String audioUrl, List<String> imageUrls, String note,
                                  Long parentRecordId, Integer round, String status,
-                                 LocalDateTime createdAt, String studentName) {
+                                 LocalDateTime createdAt, String studentName, String transcript,
+                                 Integer durationSec) {
         public static RecordResponse from(CheckinRecordEntity entity) {
             return new RecordResponse(entity.getId(), entity.getTaskId(), entity.getStudentId(),
                     entity.getCheckinDate(), entity.getAudioUrl(), JsonLists.fromJson(entity.getImageUrls()),
                     entity.getNote(), entity.getParentRecordId(), entity.getRound(), entity.getStatus(),
-                    entity.getCreatedAt(), entity.getStudentName());
+                    entity.getCreatedAt(), entity.getStudentName(), entity.getTranscript(),
+                    entity.getDurationSec());
         }
     }
 

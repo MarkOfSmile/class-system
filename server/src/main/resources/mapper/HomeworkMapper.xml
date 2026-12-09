@@ -12,6 +12,8 @@
         <result column="deadline_at" property="deadlineAt"/>
         <result column="submit_type" property="submitType"/>
         <result column="status" property="status"/>
+        <result column="textbook_audio_id" property="textbookAudioId"/>
+        <result column="skill" property="skill"/>
         <result column="review_comment" property="reviewComment"/>
         <result column="reviewed_by" property="reviewedBy"/>
         <result column="reviewed_at" property="reviewedAt"/>
@@ -20,7 +22,7 @@
 
     <sql id="Base_Column_List">
         id, class_id, creator_id, title, subject, content, deadline_at, submit_type, status,
-        review_comment, reviewed_by, reviewed_at, created_at
+        textbook_audio_id, skill, review_comment, reviewed_by, reviewed_at, created_at
     </sql>
 
     <select id="selectById" resultMap="HomeworkMap">
@@ -62,9 +64,11 @@
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
         insert into homework (class_id, creator_id, title, subject, content, deadline_at,
-                              submit_type, status, review_comment, reviewed_by, reviewed_at, created_at)
+                              submit_type, status, textbook_audio_id, skill,
+                              review_comment, reviewed_by, reviewed_at, created_at)
         values (#{classId}, #{creatorId}, #{title}, #{subject}, #{content}, #{deadlineAt},
-                #{submitType}, #{status}, #{reviewComment}, #{reviewedBy}, #{reviewedAt}, #{createdAt})
+                #{submitType}, #{status}, #{textbookAudioId}, #{skill},
+                #{reviewComment}, #{reviewedBy}, #{reviewedAt}, #{createdAt})
     </insert>
 
     <update id="updateById">
@@ -75,6 +79,8 @@
             deadline_at    = #{deadlineAt},
             submit_type    = #{submitType},
             status         = #{status},
+            textbook_audio_id = #{textbookAudioId},
+            skill          = #{skill},
             review_comment = #{reviewComment},
             reviewed_by    = #{reviewedBy},
             reviewed_at    = #{reviewedAt}

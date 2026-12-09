@@ -25,6 +25,15 @@ public class CheckinTaskEntity {
 
     private String status;
 
+    /** 教材音频 ID（P1） */
+    private Long textbookAudioId;
+
+    /** 听读背技能 LISTEN/READ/RECITE（P1） */
+    private String skill;
+
+    /** 页码范围，如 P51-57（P1） */
+    private String pageRef;
+
     private LocalDateTime createdAt;
 
     public CheckinTaskEntity() {
@@ -133,6 +142,13 @@ public class CheckinTaskEntity {
     public void setStatus(String status) {
         this.status = status;
     }
+
+    public Long getTextbookAudioId() { return textbookAudioId; }
+    public void setTextbookAudioId(Long textbookAudioId) { this.textbookAudioId = textbookAudioId; }
+    public String getSkill() { return skill; }
+    public void setSkill(String skill) { this.skill = skill; }
+    public String getPageRef() { return pageRef; }
+    public void setPageRef(String pageRef) { this.pageRef = pageRef; }
 
     public LocalDateTime getCreatedAt() {
         return createdAt;

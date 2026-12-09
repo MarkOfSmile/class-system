@@ -31,6 +31,15 @@ public class CheckinRecordEntity {
     /** 只读联表字段：学生姓名，来自 students + users 的 join，不参与写入 */
     private String studentName;
 
+    /** 转写文本：一期人工录入，二期 ASR 回填（P1） */
+    private String transcript;
+
+    /** 录音时长秒数（P1） */
+    private Integer durationSec;
+
+    /** MANUAL/PENDING/DONE（P1） */
+    private String recognizeStatus;
+
     private LocalDateTime createdAt;
 
     public CheckinRecordEntity() {
@@ -182,6 +191,13 @@ public class CheckinRecordEntity {
     public void setStudentName(String studentName) {
         this.studentName = studentName;
     }
+
+    public String getTranscript() { return transcript; }
+    public void setTranscript(String transcript) { this.transcript = transcript; }
+    public Integer getDurationSec() { return durationSec; }
+    public void setDurationSec(Integer durationSec) { this.durationSec = durationSec; }
+    public String getRecognizeStatus() { return recognizeStatus; }
+    public void setRecognizeStatus(String recognizeStatus) { this.recognizeStatus = recognizeStatus; }
 
     public LocalDateTime getCreatedAt() {
         return createdAt;

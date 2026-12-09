@@ -21,7 +21,14 @@ public final class HomeworkDtos {
             @Size(max = 64) String subject,
             @Size(max = 5000) String content,
             LocalDateTime deadlineAt,
-            @Size(max = 32) String submitType) {
+            @Size(max = 32) String submitType,
+            Long textbookAudioId,
+            @Size(max = 16) String skill) {
+        /** 兼容旧调用方（未关联教材音频的作业）。 */
+        public CreateHomeworkRequest(Long classId, String title, String subject, String content,
+                                     LocalDateTime deadlineAt, String submitType) {
+            this(classId, title, subject, content, deadlineAt, submitType, null, null);
+        }
     }
 
     public record ReviewHomeworkRequest(@NotNull(message = "approve 不能为空") Boolean approve,
@@ -31,12 +38,14 @@ public final class HomeworkDtos {
     public record HomeworkResponse(Long id, Long classId, Long creatorId, String title,
                                    String subject, String content, LocalDateTime deadlineAt,
                                    String submitType, String status, LocalDateTime createdAt,
-                                   String reviewComment, Long reviewedBy, LocalDateTime reviewedAt) {
+                                   String reviewComment, Long reviewedBy, LocalDateTime reviewedAt,
+                                   Long textbookAudioId, String skill) {
         public static HomeworkResponse from(HomeworkEntity entity) {
             return new HomeworkResponse(entity.getId(), entity.getClassId(), entity.getCreatorId(),
                     entity.getTitle(), entity.getSubject(), entity.getContent(), entity.getDeadlineAt(),
                     entity.getSubmitType(), entity.getStatus(), entity.getCreatedAt(),
-                    entity.getReviewComment(), entity.getReviewedBy(), entity.getReviewedAt());
+                    entity.getReviewComment(), entity.getReviewedBy(), entity.getReviewedAt(),
+                    entity.getTextbookAudioId(), entity.getSkill());
         }
     }
 

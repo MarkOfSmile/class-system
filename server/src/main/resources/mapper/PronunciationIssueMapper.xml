@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zmy.classbuddy.mapper.PronunciationIssueMapper">
+
+    <resultMap id="IssueMap" type="PronunciationIssueEntity">
+        <id column="id" property="id"/>
+        <result column="record_id" property="recordId"/>
+        <result column="word" property="word"/>
+        <result column="issue_type" property="issueType"/>
+        <result column="suggestion" property="suggestion"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="is_read" property="read"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="student_id" property="studentId"/>
+    </resultMap>
+
+    <sql id="Columns">id, record_id, word, issue_type, suggestion, created_by, is_read, created_at</sql>
+
+    <select id="findByRecord" resultMap="IssueMap">
+        select <include refid="Columns"/> from pronunciation_issues
+        where record_id = #{recordId} order by created_at asc, id asc
+    </select>
+
+    <select id="findByRecordIds" resultMap="IssueMap">
+        select <include refid="Columns"/> from pronunciation_issues
+        where record_id in
+        <foreach collection="recordIds" item="item" open="(" separator="," close=")">#{item}</foreach>
+        order by created_at asc
+    </select>
+
+    <select id="selectById" resultMap="IssueMap">
+        select <include refid="Columns"/> from pronunciation_issues where id = #{id}
+    </select>
+
+    <!-- 周报聚合：错词通过录音挂到学生和技能；只统计有效（非 superseded）记录 -->
+    <select id="findWeeklyByClassAndSkill" resultMap="IssueMap">
+        select i.id, i.record_id, i.word, i.issue_type, i.suggestion, i.created_by,
+               i.is_read, i.created_at, r.student_id
+        from pronunciation_issues i
+        join checkin_records r on r.id = i.record_id
+        join checkin_tasks t on t.id = r.task_id
+        where t.class_id = #{classId}
+          and t.skill = #{skill}
+          and r.checkin_date between #{start} and #{end}
+          and r.status &lt;&gt; 'superseded'
+        order by r.student_id asc, i.created_at asc
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into pronunciation_issues (record_id, word, issue_type, suggestion, created_by,
+                                          is_read, created_at)
+        values (#{recordId}, #{word}, #{issueType}, #{suggestion}, #{createdBy}, #{read}, #{createdAt})
+    </insert>
+
+    <update id="updateById">
+        update pronunciation_issues set word = #{word}, issue_type = #{issueType},
+            suggestion = #{suggestion}, is_read = #{read} where id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        delete from pronunciation_issues where id = #{id}
+    </delete>
+</mapper>

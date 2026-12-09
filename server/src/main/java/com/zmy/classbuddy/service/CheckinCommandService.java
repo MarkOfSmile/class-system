@@ -60,6 +60,11 @@ public class CheckinCommandService {
         accessControl.requireClassManager(user, request.classId());
         CheckinTaskEntity entity = CheckinTaskEntity.create(request.classId(), user.id(), request.title(),
                 request.taskType(), request.requirement(), request.submitType(), request.cycle());
+        // 教材音频 + 技能类型（P1）：技能缺省沿用任务的 taskType 兼容旧逻辑，写任务类型不进周报
+        entity.setTextbookAudioId(request.textbookAudioId());
+        entity.setSkill(request.skill() == null || request.skill().isBlank()
+                ? null : com.zmy.classbuddy.entity.TextbookAudioEntity.normalizeSkill(request.skill()));
+        entity.setPageRef(request.pageRef());
         return CheckinDtos.TaskResponse.from(taskMapper.save(entity));
     }
 
@@ -97,6 +102,11 @@ public class CheckinCommandService {
 
         CheckinRecordEntity entity = CheckinRecordEntity.create(task.getId(), student.getId(), date,
                 parentRecordId, round);
+        // 转写与时长（P1）：一期人工录入，二期 ASR 回填同一字段
+        entity.setTranscript(request.transcript());
+        entity.setDurationSec(request.durationSec());
+        entity.setRecognizeStatus(request.transcript() == null || request.transcript().isBlank()
+                ? "MANUAL" : "DONE");
         String imageUrls = JsonLists.toJson(request.imageUrls());
         if (parentRecordId == null) {
             entity.submit(request.audioUrl(), imageUrls, request.note(), LocalDateTime.now());

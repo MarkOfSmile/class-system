@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zmy.classbuddy.mapper.WeeklyReportMapper">
+
+    <resultMap id="ReportMap" type="WeeklyReportEntity">
+        <id column="id" property="id"/>
+        <result column="class_id" property="classId"/>
+        <result column="week_start" property="weekStart"/>
+        <result column="week_end" property="weekEnd"/>
+        <result column="title" property="title"/>
+        <result column="status" property="status"/>
+        <result column="draft_at" property="draftAt"/>
+        <result column="final_at" property="finalAt"/>
+        <result column="final_by" property="finalBy"/>
+        <result column="reopened_at" property="reopenedAt"/>
+        <result column="reopened_by" property="reopenedBy"/>
+        <result column="reopen_count" property="reopenCount"/>
+        <result column="summary" property="summary"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <sql id="Columns">id, class_id, week_start, week_end, title, status, draft_at, final_at,
+        final_by, reopened_at, reopened_by, reopen_count, summary, created_at</sql>
+
+    <select id="selectByClassAndWeek" resultMap="ReportMap">
+        select <include refid="Columns"/> from weekly_reports
+        where class_id = #{classId} and week_start = #{weekStart} limit 1
+    </select>
+
+    <select id="selectById" resultMap="ReportMap">
+        select <include refid="Columns"/> from weekly_reports where id = #{id}
+    </select>
+
+    <select id="findByClass" resultMap="ReportMap">
+        select <include refid="Columns"/> from weekly_reports
+        where class_id = #{classId} order by week_start desc
+    </select>
+
+    <select id="findByStatus" resultMap="ReportMap">
+        select <include refid="Columns"/> from weekly_reports
+        where status = #{status} order by week_start desc
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into weekly_reports (class_id, week_start, week_end, title, status, draft_at,
+                                    reopen_count, created_at)
+        values (#{classId}, #{weekStart}, #{weekEnd}, #{title}, #{status}, #{draftAt},
+                #{reopenCount}, #{createdAt})
+    </insert>
+
+    <update id="updateById">
+        update weekly_reports set title = #{title}, status = #{status}, draft_at = #{draftAt},
+            final_at = #{finalAt}, final_by = #{finalBy}, reopened_at = #{reopenedAt},
+            reopened_by = #{reopenedBy}, reopen_count = #{reopenCount}, summary = #{summary}
+        where id = #{id}
+    </update>
+</mapper>
